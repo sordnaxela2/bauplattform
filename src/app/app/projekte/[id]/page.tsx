@@ -55,7 +55,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <Panel title="Kostenübersicht" padded={false}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[1100px] text-sm">
-            <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">Gewerk / Budgetzeile</th><th className="px-3 py-2 text-right">Budget urspr.</th><th className="px-3 py-2 text-right">Budget aktuell</th><th className="px-3 py-2 text-right">Vergeben</th><th className="px-3 py-2 text-right">Nachträge gen.</th><th className="px-3 py-2 text-right">offen</th><th className="px-3 py-2 text-right">erwartet</th><th className="px-3 py-2 text-right">Prognose</th><th className="px-3 py-2 text-right">Abweichung</th><th className="px-3 py-2 text-right">geprüft abger.</th><th className="px-3 py-2 text-right">bezahlt</th></tr></thead>
+            <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">Gewerk / Budgetzeile</th><th className="px-3 py-2 text-right">Budget urspr.</th><th className="px-3 py-2 text-right">Budget aktuell</th><th className="px-3 py-2 text-right">Vergeben</th><th className="px-3 py-2 text-right">Nachträge gen.</th><th className="px-3 py-2 text-right">offen</th><th className="px-3 py-2 text-right">erwartet</th><th className="px-3 py-2 text-right">Prognose</th><th className="px-3 py-2 text-right">Abweichung</th><th className="px-3 py-2 text-right">geprüft abger.</th><th className="px-3 py-2 text-right">bezahlt</th></tr></thead>
             <tbody className="divide-y divide-border">
               {c.rows.map((r) => (
                 <tr key={r.id} className="align-top">

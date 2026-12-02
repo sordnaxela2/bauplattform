@@ -16,7 +16,7 @@ export default async function Directory({ searchParams }: { searchParams: Promis
   if (f.trade) orgs = orgs.filter((o) => ot.some((x) => x.orgId === o.id && x.key === f.trade));
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-xl font-semibold">Handwerker finden</h1>
+      <h1 className="text-[22px] font-semibold tracking-tight">Handwerker finden</h1>
       <form className="mt-4 flex flex-wrap gap-2" method="get">
         <Input name="q" placeholder="Firmenname" defaultValue={f.q} className="max-w-xs" />
         <Select name="trade" defaultValue={f.trade ?? ""} className="max-w-xs"><option value="">Alle Gewerke</option>{trades.filter((t) => t.key !== "_generic").map((t) => <option key={t.id} value={t.key}>{t.name}</option>)}</Select>

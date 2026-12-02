@@ -16,7 +16,7 @@ export default async function Marketplace({ searchParams }: { searchParams: Prom
   const trades = await db.select().from(schema.trades).where(and(isNull(schema.trades.parentId), eq(schema.trades.active, true))).orderBy(asc(schema.trades.name));
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="text-xl font-semibold">Bauaufträge finden</h1>
+      <h1 className="text-[22px] font-semibold tracking-tight">Bauaufträge finden</h1>
       <p className="mt-1 text-sm text-ink-2">Öffentliche Ausschreibungen von Bauträgern, Bestandshaltern und Architekten. Exakte Adressen und Unterlagen sehen Sie nach der Anmeldung, sofern der Auftraggeber sie freigibt.</p>
       <div className="mt-6 grid gap-6 lg:grid-cols-[260px_1fr]">
         <form className="space-y-3 self-start rounded-lg border border-border bg-surface p-4 lg:sticky lg:top-20" method="get">

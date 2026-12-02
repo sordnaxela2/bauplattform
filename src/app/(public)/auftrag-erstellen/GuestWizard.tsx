@@ -144,7 +144,7 @@ export function GuestWizard(p: Props) {
         </Alert></div>
       )}
 
-      <div className="rounded-xl border border-border bg-surface p-5 md:p-8">
+      <div className="rounded-xl border border-border bg-surface p-5 shadow-card md:p-10">
         {aiHere && <div className="mb-5"><Alert tone="info" title="Von der KI vorgeschlagen">Diese Angaben stammen aus Ihrer Beschreibung. Bitte prüfen und bei Bedarf ändern. Mit „Weiter“ bestätigen Sie sie.</Alert></div>}
         {step === "leistung" && <StepTrade p={p} data={data} update={update} onTrades={tradesChanged} />}
         {step === "fragen" && <StepQuestions p={p} data={data} update={update} onBack={() => go("leistung")} />}
@@ -177,7 +177,7 @@ function RestartButton() {
   return <span>Alle Eingaben verwerfen? <button type="button" disabled={pending} className="font-medium text-bad underline" onClick={() => start(async () => { await guestRestartAction(); setAsk(false); router.refresh(); window.location.assign("/auftrag-erstellen"); })}>Ja, verwerfen</button> · <button type="button" className="underline" onClick={() => setAsk(false)}>Abbrechen</button></span>;
 }
 
-const H = ({ title, sub }: { title: string; sub?: React.ReactNode }) => <div className="mb-6"><h1 className="text-xl font-semibold md:text-2xl">{title}</h1>{sub && <p className="mt-1 text-sm text-ink-2">{sub}</p>}</div>;
+const H = ({ title, sub }: { title: string; sub?: React.ReactNode }) => <div className="mb-6"><h1 className="text-[22px] font-semibold tracking-tight md:text-[28px]">{title}</h1>{sub && <p className="mt-2 text-[14.5px] text-ink-2">{sub}</p>}</div>;
 
 // ------------------------------------------------------------------ 1. Leistung
 function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; update: U; onTrades: (ids: string[]) => Promise<void> }) {
@@ -198,8 +198,8 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
     <div>
       <H title="Welche Leistung brauchen Sie?" sub="Suchen Sie nach der Arbeit, wählen Sie eine Kategorie oder beschreiben Sie Ihr Vorhaben einfach in eigenen Worten." />
       <div className="mb-6 flex gap-1 rounded-lg bg-subtle p-1 text-sm" role="tablist">
-        <button type="button" role="tab" aria-selected={!ai} onClick={() => setAi(false)} className={cn("flex-1 rounded-md px-3 py-2", !ai ? "bg-surface font-medium shadow-sm" : "text-ink-2")}>Leistung auswählen</button>
-        <button type="button" role="tab" aria-selected={ai} onClick={() => setAi(true)} className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2", ai ? "bg-surface font-medium shadow-sm" : "text-ink-2")}><Sparkles className="h-4 w-4" /> Mit KI beschreiben</button>
+        <button type="button" role="tab" aria-selected={!ai} onClick={() => setAi(false)} className={cn("flex-1 rounded-md px-3 py-2", !ai ? "bg-surface font-medium shadow-xs" : "text-ink-2")}>Leistung auswählen</button>
+        <button type="button" role="tab" aria-selected={ai} onClick={() => setAi(true)} className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2", ai ? "bg-surface font-medium shadow-xs" : "text-ink-2")}><Sparkles className="h-4 w-4" /> Mit KI beschreiben</button>
       </div>
       {ai ? <AiDraft p={p} data={data} /> : <>
       {selected.length > 0 && (
@@ -212,7 +212,7 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
         </div>
       )}
       <div className="relative">
-        <div className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+        <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 shadow-xs focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
           <Search className="h-4 w-4 text-ink-3" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="z. B. Trockenbau, Fliesen legen, Wände streichen" aria-label="Leistung suchen" className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-3" />
         </div>
@@ -226,7 +226,7 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
 
       <h2 className="mb-2 mt-7 text-sm font-medium">Kategorien</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {p.categories.map((c) => <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)} title={c.name} sub={`${p.trades.filter((t) => t.categoryId === c.id).length} Leistungen`} />)}
+        {p.categories.filter((c) => p.trades.some((t) => t.categoryId === c.id)).map((c) => <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)} title={c.name} sub={`${p.trades.filter((t) => t.categoryId === c.id).length} Leistungen`} />)}
       </div>
       {cat && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -444,7 +444,7 @@ function StepAccount({ p, data, go }: { p: Props; data: GuestData; go: (k: StepK
 
       <div className="mt-6 flex gap-1 rounded-lg bg-subtle p-1 text-sm" role="tablist">
         {([["register", "Neu hier: Konto anlegen"], ["login", "Schon registriert: Anmelden"]] as const).map(([m, l]) => (
-          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("flex-1 rounded-md px-3 py-2", mode === m ? "bg-surface font-medium shadow-sm" : "text-ink-2")}>{l}</button>
+          <button key={m} type="button" role="tab" aria-selected={mode === m} onClick={() => setMode(m)} className={cn("flex-1 rounded-md px-3 py-2", mode === m ? "bg-surface font-medium shadow-xs" : "text-ink-2")}>{l}</button>
         ))}
       </div>
       <div className="mt-4">{mode === "register" ? <RegisterBox publish={publish} disabled={!!issues?.length} /> : <LoginBox publish={publish} disabled={!!issues?.length} />}</div>

@@ -24,11 +24,11 @@ export default async function Tenders({ searchParams }: { searchParams: Promise<
     <div>
       <PageHeader title="Ausschreibungen" subtitle={`${rows.length} Ausschreibungen`} actions={<LinkButton href="/app/neu">Auftrag erstellen</LinkButton>} />
       {sp.neu && <div className="mb-4"><Alert tone="ok" title="Ausschreibungen erstellt">Ihre Ausschreibungen wurden angelegt. Einladungen per E-Mail liegen im Postausgang (in dieser Umgebung wird nichts versendet).</Alert></div>}
-      <div className="mb-3 flex flex-wrap gap-1">{filters.map(([k, l]) => <Link key={k} href={k ? `?status=${k}` : "?"} className={`rounded-md border px-3 py-1 text-sm ${(sp.status ?? "") === k ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface"}`}>{l}</Link>)}</div>
+      <div className="mb-3 flex flex-wrap gap-1">{filters.map(([k, l]) => <Link key={k} href={k ? `?status=${k}` : "?"} className={`rounded-full border px-3 py-1 text-[13px] transition-colors ${(sp.status ?? "") === k ? "border-ink bg-ink text-white" : "border-border bg-surface text-ink-2 hover:text-ink"}`}>{l}</Link>)}</div>
       {!list.length ? <EmptyState title="Keine Ausschreibungen" action={<LinkButton href="/app/neu">Erste Ausschreibung erstellen</LinkButton>} /> : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
           <table className="w-full min-w-[820px] text-sm">
-            <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">Nr.</th><th className="px-3 py-2">Ausschreibung</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Frist</th><th className="px-3 py-2 text-right">Einladungen</th><th className="px-3 py-2 text-right">Angebote</th><th className="px-3 py-2 text-right">Volumen (Schätzung)</th></tr></thead>
+            <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">Nr.</th><th className="px-3 py-2">Ausschreibung</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Frist</th><th className="px-3 py-2 text-right">Einladungen</th><th className="px-3 py-2 text-right">Angebote</th><th className="px-3 py-2 text-right">Volumen (Schätzung)</th></tr></thead>
             <tbody className="divide-y divide-border">
               {list.map(({ t, project, trade, bids, invites }) => { const d = daysUntil(t.bidDeadline); return (
                 <tr key={t.id} className="hover:bg-bg">

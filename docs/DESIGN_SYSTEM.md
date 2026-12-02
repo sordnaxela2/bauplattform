@@ -1,23 +1,32 @@
 # Design System
 
-Ruhig, dicht, professionell: eher Controlling-Software als Werbeseite. Tailwind v4 mit Tokens in `src/app/globals.css`,
-Bausteine in `src/components/ui`, Statusanzeigen in `src/components/status.tsx`.
+Schlicht, ruhig, modern: viel Weißraum, eine Akzentfarbe, neutrale Grautöne, weiche Schatten statt harter Linien.
+Orientiert an gängigen Prinzipien moderner B2B-Software und Handwerkerportale (klare Hierarchie, eine Frage pro Bildschirm,
+große Sucheinstiege), ohne Marken, Texte, Bilder oder konkrete Oberflächen anderer Anbieter zu übernehmen.
+Tailwind v4 mit Tokens in `src/app/globals.css`, Bausteine in `src/components/ui`, Statusanzeigen in `src/components/status.tsx`.
+Schrift: Inter (variabel, lokal eingebunden über `@fontsource-variable/inter`, keine externen Font-Server).
 
 ## Tokens
 | Token | Wert | Verwendung |
 |---|---|---|
-| `--color-bg` | #f7f7f5 | Seitenhintergrund |
-| `--color-surface` | #ffffff | Karten, Tabellen |
-| `--color-subtle` | #f1f1ee | Tabellenköpfe, Hover |
-| `--color-border` / `-strong` | #e4e4df / #cfcfc8 | Linien |
-| `--color-ink` / `-2` / `-3` | #16181d / #4a4f59 / #7b808a | Text primär/sekundär/Hinweis |
-| `--color-brand` / `-ink` / `-soft` | #1f4fd1 / #173ba0 / #e9effd | Primäraktionen, Links, Auswahl |
-| `--color-ok` / `-soft` | #137a43 / #e6f4ec | Freigegeben, bezahlt, im Budget |
-| `--color-warn` / `-soft` | #a15c00 / #fdf3e2 | Offen, Frist nah, Prognose über Budget |
-| `--color-bad` / `-soft` | #b42318 / #fdecea | Abgelehnt, Fehler, Überschreitung |
-| `--color-info` / `-soft` | #0b6f8a / #e5f4f8 | Hinweise, Demo-Kennzeichnung |
-| Radius | 6 / 8 / 12 px | Eingaben / Buttons / Karten |
-| Schrift | Inter, Zahlen in Tabellen mit `tabular-nums`; JetBrains Mono für OZ und Nummern | |
+| `--color-bg` | #fafafa | Seitenhintergrund |
+| `--color-surface` | #ffffff | Karten, Tabellen, Kopfzeilen |
+| `--color-subtle` | #f4f4f5 | Hover, aktive Navigation, Segment-Tabs |
+| `--color-border` / `-strong` | #e8e8eb / #d4d4d8 | Linien / Hover-Rahmen |
+| `--color-ink` / `-2` / `-3` | #111113 / #52525b / #8a8a93 | Text primär/sekundär/Hinweis |
+| `--color-brand` / `-ink` / `-soft` | #2453e0 / #1b40b3 / #eef2fd | Primäraktion, Fokus, Auswahl (sparsam) |
+| `--color-ok` / `warn` / `bad` / `info` (+ `-soft`) | grün / bernstein / rot / petrol | Status, immer mit Text |
+| Radius `sm` / `md` / `lg` / `xl` | 8 / 10 / 14 / 20 px | Navigation / Buttons, Eingaben / Karten / Hero-Flächen |
+| `shadow-xs` / `shadow-card` / `shadow-pop` | sehr weich | Buttons, Eingaben / Karten, Tabellen / Dropdowns |
+
+## Muster
+- **Seitentitel** 22 px, halbfett, leicht verringerte Laufweite; Untertitel in `ink-2`.
+- **Navigation (App)**: helle Seitenleiste, aktive Einträge grau hinterlegt statt farbig, Gruppen ohne Großbuchstaben.
+- **Tabellen**: weiße Kopfzeile in `ink-3`, Titel-Links in Textfarbe (Akzent erst beim Hover), Nummern ohne Umbruch.
+- **Filter**: runde Chips, aktiver Chip dunkel gefüllt.
+- **Startseite**: zentrierter Hero mit einer Suche, Schnellwahl-Chips, eine Primär- und eine Sekundäraktion, Kennzahlenleiste,
+  nummerierte Schrittkarten, dunkles Abschlussband.
+- **Fokus**: sichtbarer 2-px-Ring in Akzentfarbe (`:focus-visible`), Eingaben mit weichem Fokus-Halo.
 
 ## Regeln
 - **Zahlen** rechtsbündig, deutsches Format (`1.234,56 €`), Mengen mit Einheit, negative Werte rot.

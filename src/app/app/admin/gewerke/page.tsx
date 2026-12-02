@@ -49,7 +49,7 @@ export default async function AdminTrades({ searchParams }: { searchParams: Prom
             ))}
             {rules.length > 0 && (
               <Panel title={`LV-Generierungsregeln (${rules.length})`} padded={false}>
-                <table className="w-full text-xs"><thead className="bg-subtle text-left text-ink-2"><tr><th className="px-3 py-1.5">Titel</th><th className="px-3 py-1.5">Kurztext</th><th className="px-3 py-1.5">Menge (Formel)</th><th className="px-3 py-1.5">Einheit</th></tr></thead>
+                <table className="w-full text-xs"><thead className="border-b border-border bg-surface text-left text-ink-3"><tr><th className="px-3 py-1.5">Titel</th><th className="px-3 py-1.5">Kurztext</th><th className="px-3 py-1.5">Menge (Formel)</th><th className="px-3 py-1.5">Einheit</th></tr></thead>
                   <tbody className="divide-y divide-border">{rules.map((r) => <tr key={r.id}><td className="px-3 py-1.5">{r.sectionTitle}</td><td className="px-3 py-1.5">{r.shortText}</td><td className="px-3 py-1.5 font-mono">{r.quantityExpr}</td><td className="px-3 py-1.5">{r.unit}</td></tr>)}</tbody></table>
                 <p className="border-t border-border px-3 py-2 text-xs text-ink-3">Regeln und Bedingungen bearbeiten sowie neue Fragen anlegen: <Badge>noch nicht verfügbar</Badge> (Pflege derzeit über src/db/catalog.ts und Seed).</p>
               </Panel>

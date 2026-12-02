@@ -262,7 +262,7 @@ function StepTrades({ p, data, update }: { p: Props; data: DraftData; update: U 
           if (!ts.length) return null;
           return (
             <section key={c.id}>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{c.name}</h2>
+              <h2 className="mb-2 text-[12.5px] font-medium text-ink-3">{c.name}</h2>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {ts.map((t) => {
                   const children = p.trades.filter((ch) => ch.parentId === t.id && (s ? match(ch) : true));
@@ -436,9 +436,9 @@ function StepBoq({ p, flush }: { p: Props; flush: () => Promise<boolean> }) {
               <Button variant="secondary" onClick={() => gen(false)} disabled={busy}>Positionen aus Antworten ergänzen</Button>
             </span>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
             <table className="w-full text-sm">
-              <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">OZ</th><th className="px-3 py-2">Kurztext</th><th className="px-3 py-2 text-right">Menge</th><th className="px-3 py-2">Einheit</th><th className="px-3 py-2">Herkunft</th></tr></thead>
+              <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">OZ</th><th className="px-3 py-2">Kurztext</th><th className="px-3 py-2 text-right">Menge</th><th className="px-3 py-2">Einheit</th><th className="px-3 py-2">Herkunft</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {b.preview.map((i) => (
                   <tr key={i.ordinal + i.shortText} className={Number(i.quantity) <= 0 ? "bg-warn-soft" : ""}>

@@ -79,7 +79,7 @@ export default async function PriceComparison({ params, searchParams }: { params
         <Panel title="Positionsvergleich" actions={<Link href={onlyFlagged ? "?" : "?nur=auffaellig"} className="text-sm text-brand hover:underline">{onlyFlagged ? "Alle Positionen" : "Nur auffällige Positionen"}</Link>} padded={false}>
           <div className="max-h-[70vh] overflow-auto">
             <table className="w-full min-w-[900px] text-sm">
-              <thead className="sticky top-0 z-[1] bg-subtle text-left text-xs text-ink-2">
+              <thead className="sticky top-0 z-[1] border-b border-border bg-surface text-left text-xs text-ink-3">
                 <tr><th className="px-2 py-2">OZ</th><th className="px-2 py-2">Kurztext</th><th className="px-2 py-2 text-right">Menge</th><th className="px-2 py-2 text-right">Schätzung EP</th>
                   {ranked.map(({ bid, org }) => <th key={bid.id} className="px-2 py-2 text-right">{org.name}<span className="block font-normal">EP / GP</span></th>)}</tr>
               </thead>

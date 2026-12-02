@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 export function Choice({ selected, onClick, title, sub }: { selected: boolean; onClick: () => void; title: string; sub?: string }) {
   return (
     <button type="button" onClick={onClick} aria-pressed={selected}
-      className={cn("rounded-lg border p-3 text-left transition", selected ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-border bg-surface hover:border-border-strong")}>
+      className={cn("rounded-md border px-4 py-3 text-left shadow-xs transition-colors", selected ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-border bg-surface hover:border-border-strong")}>
       <div className="text-sm font-medium">{title}</div>{sub && <div className="mt-0.5 text-xs text-ink-2">{sub}</div>}
     </button>
   );

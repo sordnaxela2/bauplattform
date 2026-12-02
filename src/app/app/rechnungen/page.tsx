@@ -28,9 +28,9 @@ export default async function Invoices({ searchParams }: { searchParams: Promise
     <div>
       <PageHeader title={sp.sicht === "eingang" ? "Rechnungseingang" : sp.sicht === "ausgang" ? "Rechnungen" : "Alle Rechnungen"} subtitle={`${rows.length} Rechnungen · offen ${formatEUR(open.reduce((a, r) => a + r.i.payableCents - r.i.paidCents, 0))}`} />
       {!rows.length ? <EmptyState title="Keine Rechnungen">{sp.sicht === "ausgang" ? "Abschlagsrechnungen erstellen Sie aus einem Auftrag heraus." : "Eingereichte Rechnungen Ihrer Auftragnehmer erscheinen hier."}</EmptyState> : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
           <table className="w-full min-w-[880px] text-sm">
-            <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">Nummer</th><th className="px-3 py-2">Art</th><th className="px-3 py-2">{sp.sicht === "ausgang" ? "Empfänger" : "Aussteller"}</th><th className="px-3 py-2">Projekt / Auftrag</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Fällig</th><th className="px-3 py-2 text-right">Brutto</th><th className="px-3 py-2 text-right">Auszahlung</th></tr></thead>
+            <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">Nummer</th><th className="px-3 py-2">Art</th><th className="px-3 py-2">{sp.sicht === "ausgang" ? "Empfänger" : "Aussteller"}</th><th className="px-3 py-2">Projekt / Auftrag</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Fällig</th><th className="px-3 py-2 text-right">Brutto</th><th className="px-3 py-2 text-right">Auszahlung</th></tr></thead>
             <tbody className="divide-y divide-border">
               {rows.map(({ i, issuer, recipient, contract, project }) => (
                 <tr key={i.id}>

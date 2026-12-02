@@ -74,9 +74,9 @@ export function InvoiceDraftEditor({ invoice, lines, steps, warnings, checks, hi
           </div>
           {meta.type === "final" && <Button size="sm" variant="secondary" onClick={() => fillAll(100)}>Alle Positionen 100 %</Button>}
         </div>
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
           <table className="w-full min-w-[760px] text-sm">
-            <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-2 py-2">OZ</th><th className="px-2 py-2">Leistung</th><th className="px-2 py-2 text-right">Vertrag</th><th className="px-2 py-2 text-right">bisher abger.</th><th className="w-36 px-2 py-2 text-right">{mode === "qty" ? "kumuliert (Menge)" : "kumuliert (%)"}</th><th className="px-2 py-2 text-right">kumuliert €</th></tr></thead>
+            <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-2 py-2">OZ</th><th className="px-2 py-2">Leistung</th><th className="px-2 py-2 text-right">Vertrag</th><th className="px-2 py-2 text-right">bisher abger.</th><th className="w-36 px-2 py-2 text-right">{mode === "qty" ? "kumuliert (Menge)" : "kumuliert (%)"}</th><th className="px-2 py-2 text-right">kumuliert €</th></tr></thead>
             <tbody className="divide-y divide-border">
               {lines.map((l) => { const q = l.contractItemId ? qtyOf(l) : l.cumulativeQuantity; const over = q != null && Number(q) > Number(l.contractQuantity); const less = q != null && Number(q) < Number(l.previousQuantity); return (
                 <tr key={l.id} className={cn(over && "bg-warn-soft", less && "bg-bad-soft")}>

@@ -51,7 +51,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
           <Panel title={`Vertragspositionen (${d.items.length})`} padded={false}>
             <div className="max-h-[480px] overflow-auto">
               <table className="w-full min-w-[640px] text-sm">
-                <thead className="sticky top-0 bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">OZ</th><th className="px-3 py-2">Leistung</th><th className="px-3 py-2 text-right">Menge</th><th className="px-3 py-2 text-right">EP</th><th className="px-3 py-2 text-right">GP</th></tr></thead>
+                <thead className="sticky top-0 border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">OZ</th><th className="px-3 py-2">Leistung</th><th className="px-3 py-2 text-right">Menge</th><th className="px-3 py-2 text-right">EP</th><th className="px-3 py-2 text-right">GP</th></tr></thead>
                 <tbody className="divide-y divide-border">
                   {d.items.map((i) => (
                     <tr key={i.id} className={i.changeOrderId ? "bg-brand-soft/40" : ""}><td className="px-3 py-1.5 font-mono text-xs">{i.ordinal}</td><td className="px-3 py-1.5">{i.shortText}</td><td className="whitespace-nowrap px-3 py-1.5 text-right tabular-nums">{formatQty(i.quantity)} {i.unit}</td><td className="px-3 py-1.5 text-right tabular-nums">{formatEUR(i.unitPriceCents)}</td><td className="px-3 py-1.5 text-right tabular-nums">{formatEUR(lineTotal(i.quantity, i.unitPriceCents))}</td></tr>
