@@ -4,7 +4,7 @@ import { ClipboardList, ListChecks, Sparkles } from "lucide-react";
 import { db, schema } from "@/db";
 import { requireUser, requirePermission } from "@/lib/authz";
 import { startDraftAction } from "@/app/actions/wizard";
-import { PageHeader, Panel, Badge, Textarea } from "@/components/ui";
+import { PageHeader, Panel, Badge, Textarea, Alert } from "@/components/ui";
 import { SubmitButton } from "@/components/forms";
 import { formatDate } from "@/lib/utils";
 import { AI_PROVIDER_LABEL } from "@/modules/ai/provider";
@@ -30,6 +30,7 @@ export default async function NewOrder({ searchParams }: { searchParams: Promise
   ];
   return (
     <div className="space-y-6">
+      {sp.hinweis && <Alert tone="warn">{sp.hinweis}</Alert>}
       <PageHeader title="Auftrag erstellen" subtitle={trade ? <>Gewählte Leistung: <b>{trade.name}</b></> : "Wählen Sie, wie Sie Ihre Ausschreibung erstellen möchten. Sie können jederzeit speichern und später weitermachen."} />
       <div className="grid gap-4 md:grid-cols-3">
         {modes.map((m) => (

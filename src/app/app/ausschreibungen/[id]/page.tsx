@@ -20,7 +20,7 @@ import { CONTRACT_TYPES, VISIBILITY } from "@/lib/labels";
 
 export const metadata = { title: "Ausschreibung" };
 
-export default async function TenderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ neu?: string }> }) {
+export default async function TenderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ neu?: string; eingestellt?: string }> }) {
   const u = await requireUser();
   const { id } = await params;
   const sp = await searchParams;
@@ -54,6 +54,7 @@ export default async function TenderDetail({ params, searchParams }: { params: P
           {contract && <LinkButton href={`/app/auftraege/${contract.id}`}>Zum Auftrag {contract.number}</LinkButton>}
           {manage && t.draftId && <ActionButton action={duplicateTenderAction.bind(null, t.id)} size="md" redirectTo="/app/neu/{data}">Duplizieren</ActionButton>}
         </>} />
+      {sp.eingestellt && <Alert tone="ok" title="Ihr Auftrag ist eingestellt">Willkommen! Passende Betriebe können jetzt 14 Tage lang Angebote abgeben. Sie finden Ihren Auftrag jederzeit unter „Ausschreibungen“. Neue Angebote erscheinen unter Benachrichtigungen (im Demobetrieb ohne E-Mail-Versand).</Alert>}
       {sp.neu && <Alert tone="ok" title={t.status === "draft" ? "Als Entwurf angelegt" : "Veröffentlicht"}>{t.status === "draft" ? "Die Ausschreibung ist noch nicht sichtbar. Sie können das LV weiter bearbeiten und dann veröffentlichen." : "Die Ausschreibung ist jetzt für Anbieter sichtbar. Einladungs-E-Mails liegen im Postausgang (Demo, kein Versand)."}</Alert>}
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">

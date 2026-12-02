@@ -66,6 +66,7 @@ export const users = pgTable("users", {
   id: id(),
   email: text("email").notNull(),
   name: text("name").notNull(),
+  phone: text("phone"),
   passwordHash: text("password_hash"),
   isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
   isDemo: boolean("is_demo").notNull().default(false),
@@ -311,6 +312,25 @@ export const tenderDrafts = pgTable("tender_drafts", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("draft_org_idx").on(t.organizationId)]);
+
+/**
+ * Auftrag vor Registrierung (wie bei Handwerkerportalen): Besucher stellen ihren Bedarf ohne Konto zusammen.
+ * Zugriff nur über ein zufälliges Token im httpOnly-Cookie (gespeichert wird nur der Hash).
+ * Bei Registrierung/Anmeldung wird der Gastentwurf in einen normalen Entwurf der Organisation übernommen.
+ */
+export const guestDrafts = pgTable("guest_drafts", {
+  id: id(),
+  tokenHash: text("token_hash").notNull(),
+  step: text("step").notNull().default("leistung"),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  source: text("source"), // Einstieg: startseite, gewerk, kategorie, ki, direkt
+  status: text("status").notNull().default("open"), // open | claimed
+  claimedDraftId: uuid("claimed_draft_id").references(() => tenderDrafts.id, { onDelete: "set null" }),
+  claimedByUserId: uuid("claimed_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [uniqueIndex("guest_token_uq").on(t.tokenHash), index("guest_expires_idx").on(t.expiresAt)]);
 
 /** Antwort auf eine gewerkspezifische Frage, inkl. Herkunft des Werts. */
 export const tenderResponses = pgTable("tender_responses", {
@@ -809,8 +829,9 @@ export const auditLogs = pgTable("audit_logs", {
 
 export const aiRequests = pgTable("ai_requests", {
   id: id(),
-  organizationId: uuid("organization_id").notNull(),
-  userId: uuid("user_id").notNull(),
+  organizationId: uuid("organization_id"), // leer bei Gästen (Auftrag vor Registrierung)
+  userId: uuid("user_id"),
+  guestDraftId: uuid("guest_draft_id"),
   feature: text("feature").notNull(),
   provider: text("provider").notNull(), // "anthropic" | "mock"
   model: text("model"),

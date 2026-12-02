@@ -29,8 +29,13 @@ async function callAnthropic(system: string, user: string): Promise<string> {
 }
 const extractJson = (s: string) => { const m = s.match(/\{[\s\S]*\}/); if (!m) throw new Error("Keine JSON-Antwort"); return JSON.parse(m[0]); };
 
-async function log(actor: Actor, feature: string, provider: string, input: unknown, output: unknown, valid: boolean, error?: string) {
-  await db.insert(schema.aiRequests).values({ organizationId: actor.orgId, userId: actor.userId, feature, provider, model: provider === "anthropic" ? process.env.AI_MODEL || "claude-sonnet-5-5" : null, input: input as object, output: (output ?? null) as object | null, valid, error: error ?? null });
+/** Wer die KI nutzt: angemeldeter Actor oder Gast (Auftrag vor Registrierung). */
+export type AiCaller = Actor | { guestDraftId: string };
+const isGuest = (c: AiCaller): c is { guestDraftId: string } => "guestDraftId" in c;
+
+async function log(caller: AiCaller, feature: string, provider: string, input: unknown, output: unknown, valid: boolean, error?: string) {
+  const who = isGuest(caller) ? { guestDraftId: caller.guestDraftId } : { organizationId: caller.orgId, userId: caller.userId };
+  await db.insert(schema.aiRequests).values({ ...who, feature, provider, model: provider === "anthropic" ? process.env.AI_MODEL || "claude-sonnet-5-5" : null, input: input as object, output: (output ?? null) as object | null, valid, error: error ?? null });
 }
 
 // ------------------------------------------------------------------ Gewerke aus Freitext vorschlagen
@@ -58,8 +63,11 @@ export function mockSuggestTrades(text: string, trades: TradeRef[]): Omit<TradeS
   return { tradeKeys: Object.keys(reasons).slice(0, 8), projectKind, reasons, hints };
 }
 
-export async function suggestTrades(actor: Actor, text: string, trades: TradeRef[]): Promise<TradeSuggestion> {
-  if (!rateLimit(`ai:${actor.userId}`, 20, 60_000)) throw invalid("Zu viele KI-Anfragen. Bitte kurz warten.");
+export async function suggestTrades(actor: AiCaller, text: string, trades: TradeRef[]): Promise<TradeSuggestion> {
+  if (isGuest(actor)) {
+    // Gäste: eng begrenzt je Entwurf und insgesamt (Kostenschutz)
+    if (!rateLimit(`ai:guest:${actor.guestDraftId}`, 5, 60_000) || !rateLimit("ai:guest:all", 120, 60_000)) throw invalid("Zu viele Anfragen. Bitte kurz warten oder das Gewerk direkt auswählen.");
+  } else if (!rateLimit(`ai:${actor.userId}`, 20, 60_000)) throw invalid("Zu viele KI-Anfragen. Bitte kurz warten.");
   const input = text.slice(0, 4000);
   if (!aiConfigured()) {
     const out = mockSuggestTrades(input, trades);

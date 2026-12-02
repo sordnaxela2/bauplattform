@@ -13,7 +13,7 @@ import { AppError } from "@/lib/errors";
 
 export const metadata = { title: "Ausschreibung erstellen" };
 
-export default async function DraftPage({ params, searchParams }: { params: Promise<{ draftId: string }>; searchParams: Promise<{ schritt?: string }> }) {
+export default async function DraftPage({ params, searchParams }: { params: Promise<{ draftId: string }>; searchParams: Promise<{ schritt?: string; uebernommen?: string }> }) {
   const user = await requireUser();
   requirePermission(user, "tender.manage");
   const { draftId } = await params;
@@ -73,6 +73,7 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
       linkedProjectName={linkedProject?.name ?? null}
       aiLabel={AI_PROVIDER_LABEL()}
       matchingContractors={matchingContractors}
+      claimed={sp.uebernommen === "1"}
     />
   );
 }

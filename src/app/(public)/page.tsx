@@ -14,6 +14,9 @@ export default async function Home() {
     .where(and(eq(schema.tenders.status, "published"), inArray(schema.tenders.visibility, ["public", "mixed"]))).orderBy(desc(schema.tenders.publishedAt)).limit(5);
   const [stats] = await db.select({ contractors: sql<number>`(select count(*) from organizations where kind in ('contractor','both'))`, tenders: sql<number>`(select count(*) from tenders where status='published')` }).from(sql`(select 1) x`);
 
+  const popular = (await db.select({ key: schema.trades.key, name: schema.trades.name }).from(schema.trades)
+    .where(and(eq(schema.trades.active, true), eq(schema.trades.hasQuestionnaire, true))).orderBy(schema.trades.sortOrder)).filter((t) => !t.key.startsWith("_")).slice(0, 8);
+
   return (
     <div>
       <section className="border-b border-border bg-surface">
@@ -24,6 +27,7 @@ export default async function Home() {
             <p className="mt-4 max-w-lg text-[15px] text-ink-2">Vom ersten Gedanken bis zum Bankreport: geführte Auftragserstellung, professionelles Leistungsverzeichnis, Preisspiegel, Nachträge, Abschlagsrechnungen und Baukostencontrolling.</p>
             <div className="mt-6 max-w-lg"><TradeSearch trades={trades} /></div>
             <div className="mt-4 flex flex-wrap gap-2 text-sm">
+              <Link href="/auftrag-erstellen" className={buttonClass("primary", "sm")}>Auftrag kostenlos erstellen</Link>
               <Link href="/auftrag-erstellen?modus=professional" className={buttonClass("secondary", "sm")}>LV importieren</Link>
               <Link href="/auftrag-erstellen?modus=ai" className={buttonClass("secondary", "sm")}>Vorhaben beschreiben (KI)</Link>
               <Link href="/auftraege" className={buttonClass("ghost", "sm")}>Als Handwerker Aufträge finden →</Link>
@@ -42,6 +46,16 @@ export default async function Home() {
             </ul>
             <div className="mt-3 grid grid-cols-2 gap-3 border-t border-border pt-3 text-xs text-ink-3"><div><span className="block text-base font-semibold text-ink">{stats.tenders}</span>offene Ausschreibungen</div><div><span className="block text-base font-semibold text-ink">{stats.contractors}</span>Handwerksbetriebe</div></div>
           </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pt-14">
+        <div className="flex items-end justify-between gap-3"><h2 className="text-lg font-semibold">Beliebte Leistungen</h2><Link href="/leistungen" className="text-sm text-brand">Alle Leistungen →</Link></div>
+        <p className="mt-1 text-sm text-ink-2">Ohne Anmeldung loslegen. Ein Konto brauchen Sie erst zum Abschicken.</p>
+        <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {popular.map((t) => (
+            <Link key={t.key} href={`/auftrag-erstellen?gewerk=${t.key}&quelle=kategorie`} className="rounded-lg border border-border bg-surface p-3 text-sm font-medium hover:border-brand hover:text-brand">{t.name}</Link>
+          ))}
         </div>
       </section>
 
