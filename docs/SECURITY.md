@@ -60,3 +60,11 @@
 ## Offene Punkte vor Produktion
 CSRF-Schutz zusätzlich zur Origin-Prüfung von Next.js bewerten, Rate-Limit nach Redis/Postgres, Virenscan für Uploads,
 2-Faktor-Anmeldung, Content-Security-Policy für die gesamte App, Penetrationstest.
+
+## Gastentwürfe und externe KI-Assistenten
+- Gastentwürfe: Zugriff nur mit zufälligem Token im httpOnly-Cookie `bp_guest`, gespeichert als sha256; 30 Tage Ablauf;
+  Anlegen 30/Stunde je IP; Uploads nur Bilder/PDF mit Magic-Byte-Prüfung; Kontaktdaten in der Beschreibung werden blockiert.
+- Übernahme ins Konto nur durch Registrierung oder Anmeldung eines Auftraggebers mit Recht `tender.manage`; Handwerks- und Bankzugänge werden abgelehnt.
+- Einmal-Links aus Claude/ChatGPT: nur Hash gespeichert, 7 Tage gültig, beim Einlösen wird ein neues Cookie-Token erzeugt und der Link entwertet.
+- MCP-Server: keine Werkzeuge mit Außenwirkung (kein Veröffentlichen, Vergeben, Freigeben, Bezahlen). Persönliche Schlüssel
+  nur als Hash, widerrufbar, Rechte der Rolle, Mitgliedschaft wird bei jedem Aufruf geprüft. Details: [AI_ASSISTANTS.md](AI_ASSISTANTS.md).

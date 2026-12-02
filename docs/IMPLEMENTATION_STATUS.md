@@ -49,3 +49,14 @@ Stand: 02.12.2026. Legende: ✅ fertig und getestet · 🟡 teilweise · ⛔ in 
 - Rate-Limit im Arbeitsspeicher (nur Einzelinstanz).
 - Dateien lokal unter `STORAGE_DIR`.
 - KI ohne `ANTHROPIC_API_KEY` als gekennzeichnete Testimplementierung (Stichwortabgleich).
+
+## Ergänzung 02.12.2026
+| Funktion | Status |
+|---|---|
+| Auftrag ohne Anmeldung (6 Schritte, Login am Ende) | ✅ |
+| Gewerke-Landingpages `/leistungen/[gewerk]` mit PLZ-Einstieg | ✅ |
+| Auftrag mit KI beschreiben (Freitext → strukturierter Entwurf, bestätigungspflichtig) | ✅ |
+| MCP-Server für Claude/ChatGPT (5 Werkzeuge, Einmal-Link, persönliche Schlüssel) | ✅ |
+| OAuth-Anmeldung aus Claude.ai/ChatGPT | ⛔ |
+| E-Mail-Bestätigung neuer Gastkonten | ⛔ (kein E-Mail-Versand im Demobetrieb) |
+| Automatische Bildauswertung | ⛔ |

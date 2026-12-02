@@ -63,6 +63,8 @@ export default async function StartOrder({ searchParams }: { searchParams: Promi
       openAi={sp.ki === "1"}
       loggedInAs={session ? session.name : null}
       limitError={sp.fehler === "limit"}
+      linkError={sp.fehler === "link"}
+      fromAssistant={sp.aus === "assistent"}
     />
   );
 }

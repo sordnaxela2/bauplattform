@@ -23,7 +23,7 @@ type Trade = { id: string; key: string; name: string; categoryId: string; keywor
 type QN = { tradeId: string; tradeName: string; generic: boolean; questions: Question[] };
 type Props = {
   initialStep: StepKey; data: GuestData; categories: { id: string; name: string }[]; trades: Trade[]; questionnaires: QN[];
-  matching: number; timings: [string, string, string][]; maxFiles: number; aiReal: boolean; openAi: boolean; loggedInAs: string | null; limitError: boolean;
+  matching: number; timings: [string, string, string][]; maxFiles: number; aiReal: boolean; openAi: boolean; loggedInAs: string | null; limitError: boolean; linkError?: boolean; fromAssistant?: boolean;
 };
 type U = <K extends keyof GuestData>(k: K, v: GuestData[K]) => void;
 
@@ -134,6 +134,8 @@ export function GuestWizard(p: Props) {
         </ol>
       </div>
 
+      {p.linkError && <div className="mb-4"><Alert tone="warn" title="Link ungültig">Dieser Link wurde bereits verwendet oder ist abgelaufen. Ein Link aus Claude oder ChatGPT funktioniert nur einmal und 7 Tage lang. Sie können Ihren Auftrag hier neu erstellen.</Alert></div>}
+      {p.fromAssistant && <div className="mb-4"><Alert tone="info" title="Entwurf aus Ihrem KI-Assistenten">Alle Angaben, die Ihr Assistent übernommen hat, sind als KI-Vorschlag markiert. Bitte prüfen Sie jeden Schritt. Abgeschickt wird erst, wenn Sie am Ende selbst bestätigen.</Alert></div>}
       {p.limitError && <div className="mb-4"><Alert tone="warn">Zu viele neue Entwürfe von diesem Anschluss. Bitte setzen Sie Ihren bestehenden Entwurf fort.</Alert></div>}
       {p.loggedInAs && (
         <div className="mb-4"><Alert tone="info" title={`Sie sind angemeldet als ${p.loggedInAs}`}>

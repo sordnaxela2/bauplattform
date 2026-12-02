@@ -211,6 +211,48 @@ function executionWindow(t: GuestData["timing"]): { start?: string; end?: string
   }
 }
 
+/** Abbildung Gastentwurf → Entwurf der Organisation (auch für Entwürfe aus externen KI-Assistenten). */
+export async function guestToDraftData(gd: GuestData, opts: { termsConfirmed: boolean }): Promise<DraftData> {
+  const trades = await db.select().from(schema.trades).where(inArray(schema.trades.id, gd.tradeIds ?? []));
+  const win = executionWindow(gd.timing);
+  const title = gd.job?.title?.trim() || `${trades.map((t) => t.name).join(", ")}${gd.place?.city ? ` in ${gd.place.city}` : ""}`;
+  const answers: Record<string, Answers> = {};
+  for (const tid of gd.tradeIds ?? []) { const qn = await loadQuestionnaire(tid); answers[tid] = pruneAnswers(qn.questions, gd.answers?.[tid] ?? {}); }
+  return {
+    projectKind: gd.place?.projectKind || (trades.length > 1 ? "sanierung" : "einzelgewerk"),
+    propertyType: gd.place?.propertyType || "sonstige",
+    projectMode: "new", scope: trades.length > 1 ? "multi" : "single",
+    tradeIds: gd.tradeIds, answers, sources: gd.sources, aiPrompt: gd.aiPrompt,
+    project: {
+      name: title.slice(0, 140), description: gd.job?.description, postalCode: gd.place?.postalCode, city: gd.place?.city?.trim(), street: gd.place?.street?.trim() || null,
+      bidDeadline: iso(new Date(Date.now() + 14 * 86400_000)), executionStart: win.start, executionEnd: win.end,
+    },
+    visibility: { showExactAddress: false, showClientName: false, showBudget: false },
+    // Standardbedingungen; bei Gästen im letzten Schritt angezeigt und bestätigt
+    terms: { contractType: "unit_price", materialIncluded: true, contractBasis: "BGB-Werkvertrag; bei Gewerbekunden VOB/B auf Wunsch", paymentTermsDays: 14, progressPayments: false, confirmed: opts.termsConfirmed },
+    publication: { mode: "public", inviteRecommended: true },
+  };
+}
+
+// ------------------------------------------------------------------ Übergabe-Link (z. B. aus Claude/ChatGPT)
+export const HANDOFF_TTL_DAYS = 7;
+/** Erzeugt einen einmal nutzbaren Link, mit dem der Entwurf im Browser fortgesetzt wird. */
+export async function createHandoff(guestId: string) {
+  const code = randomToken().replace(/[^A-Za-z0-9_-]/g, "");
+  await db.update(schema.guestDrafts).set({ handoffHash: sha256(code), handoffExpiresAt: new Date(Date.now() + HANDOFF_TTL_DAYS * 86400_000) }).where(eq(schema.guestDrafts.id, guestId));
+  return code;
+}
+/** Löst den Link ein: neues Browser-Token, Link danach ungültig. */
+export async function redeemHandoff(code: string) {
+  if (!code || code.length < 20 || code.length > 64) return null;
+  const g = await db.query.guestDrafts.findFirst({ where: and(eq(schema.guestDrafts.handoffHash, sha256(code)), gt(schema.guestDrafts.handoffExpiresAt, new Date()), eq(schema.guestDrafts.status, "open")) });
+  if (!g) return null;
+  const token = randomToken();
+  const r = await db.update(schema.guestDrafts).set({ tokenHash: sha256(token), handoffHash: null, handoffExpiresAt: null, expiresAt: expires(), updatedAt: new Date() })
+    .where(and(eq(schema.guestDrafts.id, g.id), eq(schema.guestDrafts.handoffHash, sha256(code)))).returning({ id: schema.guestDrafts.id });
+  return r.length ? token : null;
+}
+
 export type ClaimResult = { draftId: string; tenderIds: string[]; published: boolean; blocking: string[] };
 
 /**
@@ -223,25 +265,7 @@ export async function claimGuestDraft(actor: Actor, token: string, opts: { publi
   const gd = g.data as GuestData;
   const issues = await guestIssues(gd);
   if (issues.length) throw invalid(issues[0].message);
-  const trades = await db.select().from(schema.trades).where(inArray(schema.trades.id, gd.tradeIds!));
-  const win = executionWindow(gd.timing);
-  const title = gd.job?.title?.trim() || `${trades.map((t) => t.name).join(", ")} in ${gd.place!.city}`;
-  const answers: Record<string, Answers> = {};
-  for (const tid of gd.tradeIds!) { const qn = await loadQuestionnaire(tid); answers[tid] = pruneAnswers(qn.questions, gd.answers?.[tid] ?? {}); }
-  const data: DraftData = {
-    projectKind: gd.place?.projectKind || (trades.length > 1 ? "sanierung" : "einzelgewerk"),
-    propertyType: gd.place?.propertyType || "sonstige",
-    projectMode: "new", scope: trades.length > 1 ? "multi" : "single",
-    tradeIds: gd.tradeIds, answers, sources: gd.sources, aiPrompt: gd.aiPrompt,
-    project: {
-      name: title.slice(0, 140), description: gd.job?.description, postalCode: gd.place!.postalCode, city: gd.place!.city?.trim(), street: gd.place?.street?.trim() || null,
-      bidDeadline: iso(new Date(Date.now() + 14 * 86400_000)), executionStart: win.start, executionEnd: win.end,
-    },
-    visibility: { showExactAddress: false, showClientName: false, showBudget: false },
-    // Standardbedingungen; der Gast hat sie im letzten Schritt gesehen und bestätigt
-    terms: { contractType: "unit_price", materialIncluded: true, contractBasis: "BGB-Werkvertrag; bei Gewerbekunden VOB/B auf Wunsch", paymentTermsDays: 14, progressPayments: false, confirmed: opts.publish },
-    publication: { mode: "public", inviteRecommended: true },
-  };
+  const data = await guestToDraftData(gd, { termsConfirmed: opts.publish });
 
   const draftId = await db.transaction(async (tx) => {
     const [d] = await tx.insert(schema.tenderDrafts).values({ organizationId: actor.orgId, createdById: actor.userId, mode: "guided", step: "review", title: data.project!.name, data }).returning();
