@@ -53,3 +53,9 @@ npm run build && npm start   # oder E2E_BASE_URL=http://localhost:3000 setzen, w
 npm test
 npm run e2e
 ```
+
+## Nachtrag 02.12.2026: Auftrag ohne Anmeldung, KI-Entwurf, MCP-Server
+Frische Demodaten, `next build` ohne Fehler. **Unit 25/25, E2E 17/17 grün.**
+- `tests/unit/ai-draft.test.ts` (5): Bereinigung von KI-Antworten (nur bekannte Fragen/Optionen, Min/Max, „unbekannt“ nur wo erlaubt), regelbasierte Extraktion, Entfernen von Kontaktdaten.
+- `tests/e2e/guest.spec.ts` (3): Gast über Gewerke-Seite mit PLZ → Pflichtfragen, Kontaktdaten-Sperre, Foto-Upload, gefälschte PDF abgelehnt, Reload behält Entwurf, Registrierung → Auftrag eingestellt mit Foto; Gast → Handwerker-Login abgelehnt → Auftraggeber-Login übernimmt Entwurf; ohne Cookie kein Zugriff.
+- `tests/e2e/mcp.spec.ts` (3): Protokoll (initialize, Notification 202, GET 405), Werkzeuge ohne/mit Schlüssel, ungültige Antworten verworfen, Einmal-Link nur einmal nutzbar, KI-Werte müssen bestätigt werden, Telefonnummer entfernt, Schlüssel erstellen → Ausschreibungen/Angebote lesen → Entwurf im Konto → Widerruf sperrt sofort (401).

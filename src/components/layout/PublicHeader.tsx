@@ -19,6 +19,7 @@ export async function PublicHeader() {
         <div className="flex items-center gap-6">
           <Logo />
           <nav className="hidden items-center gap-5 text-sm text-ink-2 md:flex">
+            <Link href="/leistungen" className="hover:text-ink">Leistungen</Link>
             <Link href="/auftraege" className="hover:text-ink">Bauaufträge finden</Link>
             <Link href="/handwerker" className="hover:text-ink">Handwerker finden</Link>
             <Link href="/loesungen/auftraggeber" className="hover:text-ink">Lösungen</Link>
@@ -33,7 +34,7 @@ export async function PublicHeader() {
         </div>
       </div>
       <nav className="flex gap-4 overflow-x-auto border-t border-border px-4 py-2 text-sm text-ink-2 md:hidden">
-        <Link href="/auftraege">Bauaufträge</Link><Link href="/handwerker">Handwerker</Link><Link href="/loesungen/auftraggeber">Lösungen</Link><Link href="/preise">Preise</Link>
+        <Link href="/leistungen">Leistungen</Link><Link href="/auftraege">Bauaufträge</Link><Link href="/handwerker">Handwerker</Link><Link href="/loesungen/auftraggeber">Lösungen</Link><Link href="/preise">Preise</Link>
       </nav>
     </header>
   );

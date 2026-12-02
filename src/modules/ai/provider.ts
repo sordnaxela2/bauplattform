@@ -16,22 +16,31 @@ import { invalid } from "@/lib/errors";
 export const aiConfigured = () => !!process.env.ANTHROPIC_API_KEY;
 export const AI_PROVIDER_LABEL = () => (aiConfigured() ? "KI-Vorschlag" : "Regelbasierter Vorschlag (Testmodus, keine KI angebunden)");
 
-async function callAnthropic(system: string, user: string): Promise<string> {
+async function callAnthropic(system: string, user: string, maxTokens = 1200): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: process.env.AI_MODEL || "claude-sonnet-5-5", max_tokens: 1200, system, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model: process.env.AI_MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`KI-Anbieter antwortete mit ${res.status}`);
   const j = (await res.json()) as { content?: { type: string; text?: string }[] };
   return (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("");
 }
+export const callModel = (system: string, user: string, maxTokens?: number) => callAnthropic(system, user, maxTokens);
 const extractJson = (s: string) => { const m = s.match(/\{[\s\S]*\}/); if (!m) throw new Error("Keine JSON-Antwort"); return JSON.parse(m[0]); };
 
-async function log(actor: Actor, feature: string, provider: string, input: unknown, output: unknown, valid: boolean, error?: string) {
-  await db.insert(schema.aiRequests).values({ organizationId: actor.orgId, userId: actor.userId, feature, provider, model: provider === "anthropic" ? process.env.AI_MODEL || "claude-sonnet-5-5" : null, input: input as object, output: (output ?? null) as object | null, valid, error: error ?? null });
+/** Wer die KI nutzt: angemeldeter Actor oder Gast (Auftrag vor Registrierung). */
+export type AiCaller = Actor | { guestDraftId: string };
+const isGuest = (c: AiCaller): c is { guestDraftId: string } => "guestDraftId" in c;
+
+async function log(caller: AiCaller, feature: string, provider: string, input: unknown, output: unknown, valid: boolean, error?: string) {
+  const who = isGuest(caller) ? { guestDraftId: caller.guestDraftId } : { organizationId: caller.orgId, userId: caller.userId };
+  await db.insert(schema.aiRequests).values({ ...who, feature, provider, model: provider === "anthropic" ? process.env.AI_MODEL || "claude-sonnet-5-5" : null, input: input as object, output: (output ?? null) as object | null, valid, error: error ?? null });
 }
+
+export const extractJsonObject = (s: string) => extractJson(s);
+export const logAi = (...a: Parameters<typeof log>) => log(...a);
 
 // ------------------------------------------------------------------ Gewerke aus Freitext vorschlagen
 type TradeRef = { key: string; name: string; keywords: string[] };
@@ -58,8 +67,11 @@ export function mockSuggestTrades(text: string, trades: TradeRef[]): Omit<TradeS
   return { tradeKeys: Object.keys(reasons).slice(0, 8), projectKind, reasons, hints };
 }
 
-export async function suggestTrades(actor: Actor, text: string, trades: TradeRef[]): Promise<TradeSuggestion> {
-  if (!rateLimit(`ai:${actor.userId}`, 20, 60_000)) throw invalid("Zu viele KI-Anfragen. Bitte kurz warten.");
+export async function suggestTrades(actor: AiCaller, text: string, trades: TradeRef[]): Promise<TradeSuggestion> {
+  if (isGuest(actor)) {
+    // Gäste: eng begrenzt je Entwurf und insgesamt (Kostenschutz)
+    if (!rateLimit(`ai:guest:${actor.guestDraftId}`, 5, 60_000) || !rateLimit("ai:guest:all", 120, 60_000)) throw invalid("Zu viele Anfragen. Bitte kurz warten oder das Gewerk direkt auswählen.");
+  } else if (!rateLimit(`ai:${actor.userId}`, 20, 60_000)) throw invalid("Zu viele KI-Anfragen. Bitte kurz warten.");
   const input = text.slice(0, 4000);
   if (!aiConfigured()) {
     const out = mockSuggestTrades(input, trades);

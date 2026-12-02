@@ -15,7 +15,7 @@ import { canViewTenderDetails } from "@/modules/tenders/access";
  */
 const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR ?? "./storage");
 /** Speicherpfad; Schlüssel werden nur serverseitig erzeugt (orgId/zufälliges Token), Traversal ausgeschlossen. */
-function fullPath(key: string) {
+export function fullPath(key: string) {
   if (!/^[0-9a-f-]{36}(\/[A-Za-z0-9_-]+)?$/.test(key)) throw new Error("Ungültiger Speicherschlüssel");
   return path.join(/*turbopackIgnore: true*/ ROOT, key);
 }
@@ -52,7 +52,7 @@ export function detectType(fileName: string, buf: Buffer) {
   return sig.mime;
 }
 
-const safeName = (n: string) => n.replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 160) || "datei";
+export const safeName = (n: string) => n.replace(/[^\p{L}\p{N}._ -]/gu, "_").slice(0, 160) || "datei";
 
 export async function storeUpload(actor: Actor, file: File, target: { draftId?: string; projectId?: string; tenderId?: string; category?: string; sharedWithBidders?: boolean }) {
   if (!file || file.size === 0) throw invalid("Bitte eine Datei auswählen.");

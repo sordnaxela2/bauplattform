@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { Button } from "./ui";
 import type { ActionResult } from "@/app/actions/_util";
 
-export function SubmitButton({ children, variant = "primary", size = "md", className, pendingText }: { children: ReactNode; variant?: "primary" | "secondary" | "danger" | "success" | "ghost"; size?: "sm" | "md" | "lg"; className?: string; pendingText?: string }) {
+export function SubmitButton({ children, variant = "primary", size = "md", className, pendingText, disabled }: { children: ReactNode; variant?: "primary" | "secondary" | "danger" | "success" | "ghost"; size?: "sm" | "md" | "lg"; className?: string; pendingText?: string; disabled?: boolean }) {
   const { pending } = useFormStatus();
-  return <Button type="submit" disabled={pending} variant={variant} size={size} className={className}>{pending ? pendingText ?? "Bitte warten …" : children}</Button>;
+  return <Button type="submit" disabled={pending || disabled} variant={variant} size={size} className={className}>{pending ? pendingText ?? "Bitte warten …" : children}</Button>;
 }
 
 /** Formular für Server Actions mit ActionResult: zeigt Fehler/Erfolg an, optional Redirect ("{data}" wird durch das Ergebnis ersetzt). */

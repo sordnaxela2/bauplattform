@@ -46,3 +46,13 @@ export async function markAllReadAction() {
     await db.update(schema.notifications).set({ readAt: new Date() }).where(and(eq(schema.notifications.organizationId, a.orgId), isNull(schema.notifications.readAt)));
   });
 }
+
+// ------------------------------------------------------------------ KI-Assistenten (MCP-Schlüssel)
+export async function createApiTokenAction(name: string) {
+  const { createApiToken } = await import("@/modules/apitokens/service");
+  return withActor(async (a) => (await createApiToken(a, name)).token);
+}
+export async function revokeApiTokenAction(id: string) {
+  const { revokeApiToken } = await import("@/modules/apitokens/service");
+  return withActor(async (a) => revokeApiToken(a, id), "Schlüssel widerrufen.");
+}

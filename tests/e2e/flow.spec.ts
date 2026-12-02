@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { as, isoIn, USERS, waitSaved } from "./helpers";
+import { as, isoIn, USERS, waitSaved, answerVisibleQuestions } from "./helpers";
 
 /**
  * Vollständiger Phase-1-Flow für ein Gewerk (Trockenbau):
@@ -9,36 +9,6 @@ import { as, isoIn, USERS, waitSaved } from "./helpers";
 test.describe.configure({ mode: "serial" });
 const state: { tenderId?: string; contractId?: string; invoiceId?: string; projectName: string } = { projectName: `E2E Büroausbau ${Date.now().toString().slice(-6)}` };
 
-async function answerVisibleQuestions(page: Page) {
-  for (let round = 0; round < 6; round++) {
-    let changed = 0;
-    const sets = page.locator("fieldset");
-    const n = await sets.count();
-    for (let i = 0; i < n; i++) {
-      const fs = sets.nth(i);
-      const pressable = fs.locator("button[aria-pressed]");
-      if (await pressable.count()) {
-        if ((await fs.locator('button[aria-pressed="true"]').count()) === 0) { await pressable.first().click(); changed++; }
-        continue;
-      }
-      const boxes = fs.locator('label:not(:has-text("Noch nicht bekannt")):not(:has-text("Wert ist geschätzt")) input[type="checkbox"]');
-      if (await boxes.count()) {
-        if ((await fs.locator('label:not(:has-text("Noch nicht bekannt")):not(:has-text("Wert ist geschätzt")) input[type="checkbox"]:checked').count()) === 0) { await boxes.first().check(); changed++; }
-        continue;
-      }
-      const input = fs.locator("input:not([type=checkbox]), textarea").first();
-      if (await input.count() && (await input.inputValue()) === "") {
-        const type = await input.getAttribute("type");
-        const mode = await input.getAttribute("inputmode");
-        await input.fill(type === "date" ? isoIn(30) : mode === "decimal" ? "3" : "E2E-Angabe");
-        await input.blur(); changed++;
-      }
-    }
-    await page.waitForTimeout(900);
-    if (!changed) break;
-  }
-  await waitSaved(page);
-}
 
 test("Auftraggeber erstellt und veröffentlicht eine Trockenbau-Ausschreibung", async ({ browser }) => {
   const page = await as(browser, USERS.client);
