@@ -39,3 +39,13 @@ Schrift: Inter (variabel, lokal eingebunden über `@fontsource-variable/inter`, 
 - **Mobil**: Navigation als Menü, Tabellen in Karten umgebrochen oder horizontal scrollbar innerhalb ihres Containers,
   Touch-Ziele mindestens 40 px. Getestet ab 412 px (Pixel 7) ohne Seiten-Überlauf.
 - **Diagramme** (recharts): Budget vs. Prognose je Kostengruppe, Cashflow kumuliert; Achsen in €, Tooltips mit Beträgen.
+
+## Marke und Illustrationen
+
+- **Name und Farben zentral:** `src/lib/brand.ts` (`ACTIVE`). Ein Markenwechsel ist eine Zeile; Name, Claim, Akzent- und Highlightfarbe
+  gehen über CSS-Variablen auf `<html>` in alle Seiten, Exporte (Excel-Ersteller, Bankreport), OpenAPI und den MCP-Server.
+- **Logo:** `src/components/BrandMark.tsx`, je Namensvorschlag ein eigenes SVG-Zeichen.
+- **Illustrationen:** `src/components/illustrations.tsx`, eigene Inline-SVGs (keine Fremd- oder Stockbilder): Hero, vier Ablaufschritte,
+  vier Zielgruppen, leerer Zustand (`EmptyState`). Farben über `--color-brand`, `--color-brand-soft`, `--color-highlight`.
+- **Arbeitsbereich:** Navigation mit Symbolen (lucide), aktive Einträge in Markenfarbe, Organisationskürzel im Kontowechsler,
+  Begrüßungskarte auf der Übersicht.

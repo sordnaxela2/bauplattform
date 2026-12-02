@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/ui";
+import { AudienceBank, AudienceClient, AudienceContractor, AudiencePlanner } from "@/components/illustrations";
+
+const ICON = { auftraggeber: AudienceClient, handwerker: AudienceContractor, architekten: AudiencePlanner, banken: AudienceBank } as const;
+const TAB: Record<string, string> = { auftraggeber: "Bauherren", handwerker: "Handwerk", architekten: "Planung", banken: "Banken" };
 
 const C: Record<string, { title: string; lead: string; points: [string, string][]; cta: [string, string] }> = {
   auftraggeber: { title: "Für Bauträger, Projektentwickler und Bestandshalter", lead: "Ein Arbeitsplatz von der Ausschreibung bis zur Bankauszahlung.", cta: ["Auftrag erstellen", "/auftrag-erstellen"], points: [
@@ -28,13 +32,32 @@ export default async function Solution({ params }: { params: Promise<{ segment: 
   const { segment } = await params;
   const c = C[segment];
   if (!c) notFound();
+  const Icon = ICON[segment as keyof typeof ICON];
   return (
-    <div className="mx-auto max-w-4xl px-4 py-14">
-      <nav className="mb-6 flex gap-4 text-sm text-ink-3">{Object.keys(C).map((k) => <Link key={k} href={`/loesungen/${k}`} className={k === segment ? "text-ink" : ""}>{C[k].title.split(" ")[1]}</Link>)}</nav>
-      <h1 className="text-2xl font-semibold tracking-tight">{c.title}</h1>
-      <p className="mt-2 text-ink-2">{c.lead}</p>
-      <dl className="mt-8 grid gap-6 sm:grid-cols-2">{c.points.map(([t, d]) => <div key={t} className="border-t border-border pt-3"><dt className="font-medium">{t}</dt><dd className="mt-1 text-sm text-ink-2">{d}</dd></div>)}</dl>
-      <Link href={c.cta[1]} className={buttonClass("primary", "md", "mt-8")}>{c.cta[0]}</Link>
+    <div>
+      <section className="border-b border-border bg-surface">
+        <div className="mx-auto max-w-5xl px-4 py-12 md:px-6 md:py-16">
+          <nav className="mb-8 inline-flex flex-wrap gap-1 rounded-full border border-border bg-bg p-1 text-[13px]">
+            {Object.keys(C).map((k) => <Link key={k} href={`/loesungen/${k}`} className={k === segment ? "rounded-full bg-surface px-3 py-1 font-medium text-ink shadow-xs" : "rounded-full px-3 py-1 text-ink-2 hover:text-ink"}>{TAB[k]}</Link>)}
+          </nav>
+          <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
+            <div>
+              <h1 className="max-w-2xl text-[30px] font-semibold leading-tight tracking-[-0.02em] md:text-[40px]">{c.title}</h1>
+              <p className="mt-3 max-w-xl text-[16px] text-ink-2">{c.lead}</p>
+              <Link href={c.cta[1]} className={buttonClass("primary", "lg", "mt-7")}>{c.cta[0]}</Link>
+            </div>
+            <Icon className="hidden h-40 w-40 md:block" />
+          </div>
+        </div>
+      </section>
+      <section className="mx-auto max-w-5xl px-4 py-14 md:px-6">
+        <dl className="grid gap-4 sm:grid-cols-2">{c.points.map(([t, d], i) => (
+          <div key={t} className="rounded-lg border border-border bg-surface p-6 shadow-card">
+            <span className="grid h-8 w-8 place-items-center rounded-md bg-brand-soft text-[13px] font-semibold text-brand tabular">{i + 1}</span>
+            <dt className="mt-4 font-semibold">{t}</dt><dd className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{d}</dd>
+          </div>
+        ))}</dl>
+      </section>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import ExcelJS from "exceljs";
 import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -21,7 +22,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ boqId: 
   if (!allowed) return new Response("Nicht gefunden", { status: 404 });
   const owner = data.boq.organizationId === s.org.id;
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bauplattform";
+  wb.creator = BRAND.name;
   const ws = wb.addWorksheet("LV");
   const cols = [{ header: "OZ", key: "oz", width: 10 }, { header: "Kurztext", key: "kt", width: 60 }, { header: "Langtext", key: "lt", width: 60 }, { header: "Menge", key: "qty", width: 12 }, { header: "Einheit", key: "unit", width: 10 }, { header: "Typ", key: "type", width: 12 }];
   // Bieter erhalten leere Preisspalten zum Ausfüllen; Kostenschätzung nur für den Eigentümer

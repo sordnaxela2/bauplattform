@@ -1,3 +1,4 @@
+import { EmptyPlan } from "@/components/illustrations";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -87,7 +88,8 @@ export function Stat({ label, value, sub, tone }: { label: string; value: ReactN
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border-strong bg-surface px-6 py-14 text-center">
+    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-border-strong bg-surface px-6 py-12 text-center">
+      <EmptyPlan className="mb-4 h-20 w-28" />
       <div className="font-medium">{title}</div>
       {children && <div className="mt-1 max-w-md text-sm text-ink-2">{children}</div>}
       {action && <div className="mt-4">{action}</div>}

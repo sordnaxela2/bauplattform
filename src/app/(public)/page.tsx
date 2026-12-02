@@ -4,6 +4,8 @@ import { db, schema } from "@/db";
 import { buttonClass } from "@/components/ui";
 import { formatEUR } from "@/lib/money";
 import { TradeSearch } from "@/components/TradeSearch";
+import { BRAND } from "@/lib/brand";
+import { HeroIllustration, StepDescribe, StepBoq, StepCompare, StepManage, AudienceClient, AudienceContractor, AudiencePlanner, AudienceBank } from "@/components/illustrations";
 
 export const dynamic = "force-dynamic";
 
@@ -19,30 +21,33 @@ export default async function Home() {
 
   return (
     <div>
-      {/* Hero: eine Frage, ein Eingabefeld, wenige Wege */}
+      {/* Hero: links Frage und Suche, rechts eigene Illustration */}
       <section className="relative overflow-hidden border-b border-border bg-surface">
-        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,var(--color-brand-soft),transparent)]" />
-        <div className="relative mx-auto max-w-3xl px-4 pb-16 pt-16 text-center md:pb-24 md:pt-24">
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-[12.5px] text-ink-2 shadow-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-ok" />Kostenlos und unverbindlich · Konto erst zum Abschicken
-          </p>
-          <h1 className="mx-auto mt-6 max-w-2xl text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[52px]">Bauaufträge ausschreiben, vergeben und abrechnen.</h1>
-          <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-ink-2">Beschreiben Sie Ihr Vorhaben, erhalten Sie vergleichbare Angebote und behalten Sie Nachträge, Rechnungen und Baukosten an einem Ort im Blick.</p>
-          <div className="mx-auto mt-8 max-w-xl text-left"><TradeSearch trades={trades} /></div>
-          <div className="mx-auto mt-4 flex max-w-xl flex-wrap justify-center gap-2">
-            {popular.slice(0, 6).map((t) => (
-              <Link key={t.key} href={`/auftrag-erstellen?gewerk=${t.key}&quelle=kategorie`} className="rounded-full border border-border bg-surface px-3 py-1 text-[13px] text-ink-2 transition-colors hover:border-border-strong hover:text-ink">{t.name}</Link>
-            ))}
+        <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_60%_at_85%_10%,var(--color-brand-soft),transparent)]" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-14 pt-12 md:px-6 md:pb-20 md:pt-16 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+          <div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-[12.5px] text-ink-2 shadow-xs">
+              <span className="h-1.5 w-1.5 rounded-full bg-ok" />Kostenlos und unverbindlich · Konto erst zum Abschicken
+            </p>
+            <h1 className="mt-6 max-w-xl text-[34px] font-semibold leading-[1.08] tracking-[-0.03em] md:text-[46px]">Bauaufträge <span className="text-brand">ausschreiben, vergeben</span> und abrechnen.</h1>
+            <p className="mt-5 max-w-lg text-[16px] leading-relaxed text-ink-2">{BRAND.claim} Beschreiben Sie Ihr Vorhaben, bündeln Sie Gewerke zu Paketen und behalten Sie Angebote, Nachträge, Rechnungen und Baukosten im Blick.</p>
+            <div className="mt-7 max-w-xl"><TradeSearch trades={trades} /></div>
+            <div className="mt-3 flex max-w-xl flex-wrap gap-2">
+              {popular.slice(0, 6).map((t) => (
+                <Link key={t.key} href={`/auftrag-erstellen?gewerk=${t.key}&quelle=kategorie`} className="rounded-full border border-border bg-surface px-3 py-1 text-[13px] text-ink-2 transition-colors hover:border-border-strong hover:text-ink">{t.name}</Link>
+              ))}
+            </div>
+            <div className="mt-7 flex flex-wrap gap-2">
+              <Link href="/auftrag-erstellen" className={buttonClass("primary", "lg")}>Auftrag kostenlos erstellen</Link>
+              <Link href="/auftrag-erstellen?modus=ai" className={buttonClass("secondary", "lg")}>Mit KI beschreiben</Link>
+            </div>
+            <p className="mt-4 text-[13px] text-ink-3">
+              <Link href="/auftrag-erstellen?modus=professional" className="hover:text-ink">LV importieren</Link>
+              <span className="mx-2">·</span>
+              <Link href="/auftraege" className="hover:text-ink">Als Handwerksbetrieb Aufträge finden</Link>
+            </p>
           </div>
-          <div className="mt-8 flex flex-wrap justify-center gap-2">
-            <Link href="/auftrag-erstellen" className={buttonClass("primary", "lg")}>Auftrag kostenlos erstellen</Link>
-            <Link href="/auftrag-erstellen?modus=ai" className={buttonClass("secondary", "lg")}>Mit KI beschreiben</Link>
-          </div>
-          <p className="mt-4 text-[13px] text-ink-3">
-            <Link href="/auftrag-erstellen?modus=professional" className="hover:text-ink">LV importieren</Link>
-            <span className="mx-2">·</span>
-            <Link href="/auftraege" className="hover:text-ink">Als Handwerksbetrieb Aufträge finden</Link>
-          </p>
+          <HeroIllustration className="mx-auto hidden w-full max-w-[540px] sm:block" />
         </div>
       </section>
 
@@ -67,14 +72,15 @@ export default async function Home() {
           <p className="mt-2 text-[15px] text-ink-2">Strukturierte Fragen statt leerer Formulare. Aus Ihren Antworten entsteht ein Leistungsverzeichnis, das Betriebe direkt bepreisen.</p>
         </div>
         <ol className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ["Vorhaben beschreiben", "Verständliche Fragen je Gewerk, jederzeit „Noch nicht bekannt“. Profis importieren ihr LV."],
-            ["Leistungsverzeichnis prüfen", "Positionen mit Mengen und Einheiten. Geschätztes ist markiert."],
-            ["Angebote vergleichen", "Preisspiegel mit fehlenden Positionen, Ausreißern und Abweichung zum Budget."],
-            ["Abwickeln und steuern", "Nachträge, Abschlagsrechnungen, Freigaben, Baukosten und Bankreport."],
-          ].map(([t, d], i) => (
-            <li key={t} className="rounded-lg border border-border bg-surface p-5 shadow-card">
-              <span className="grid h-7 w-7 place-items-center rounded-full bg-subtle text-[13px] font-semibold text-ink-2">{i + 1}</span>
+          {([
+            [StepDescribe, "Vorhaben beschreiben", "Verständliche Fragen je Gewerk, jederzeit „Noch nicht bekannt“. Profis importieren ihr LV."],
+            [StepBoq, "Leistungsverzeichnis prüfen", "Positionen mit Mengen und Einheiten. Geschätztes ist markiert."],
+            [StepCompare, "Angebote vergleichen", "Preisspiegel mit fehlenden Positionen, Ausreißern und Abweichung zum Budget."],
+            [StepManage, "Abwickeln und steuern", "Nachträge, Abschlagsrechnungen, Freigaben, Baukosten und Bankreport."],
+          ] as const).map(([Icon, t, d], i) => (
+            <li key={t} className="relative rounded-lg border border-border bg-surface p-5 shadow-card">
+              <span className="absolute right-4 top-4 text-[12px] font-semibold text-ink-3 tabular">0{i + 1}</span>
+              <Icon className="h-14 w-14" />
               <div className="mt-4 font-semibold">{t}</div>
               <p className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{d}</p>
             </li>
@@ -83,7 +89,7 @@ export default async function Home() {
       </section>
 
       {/* Beliebte Leistungen und aktuelle Ausschreibungen */}
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-20 md:px-6 lg:grid-cols-[1fr_1.1fr]">
+      <section className="mx-auto grid max-w-6xl gap-10 px-4 pt-20 md:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
           <div className="flex items-end justify-between gap-3"><h2 className="text-[20px] font-semibold tracking-tight">Beliebte Leistungen</h2><Link href="/leistungen" className="text-[13.5px] text-ink-2 hover:text-ink">Alle Leistungen →</Link></div>
           <p className="mt-1.5 text-[13.5px] text-ink-2">Ohne Anmeldung loslegen. Ein Konto brauchen Sie erst zum Abschicken.</p>
@@ -111,16 +117,18 @@ export default async function Home() {
       {/* Zielgruppen */}
       <section className="mx-auto max-w-6xl px-4 pt-20 md:px-6">
         <h2 className="text-[26px] font-semibold tracking-tight">Für alle Beteiligten am Bau</h2>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {[
-            ["Für Auftraggeber", "Ausschreibungen für ein Gewerk oder ein ganzes Projekt, Vergabevermerk, unveränderbare Vertragsversionen, Rechnungsprüfung mit Vier-Augen-Prinzip und Baukostenprognose.", "/loesungen/auftraggeber"],
-            ["Für Handwerksbetriebe", "Passende Aufträge finden, Angebote direkt im LV bepreisen und Abschlagsrechnungen aus Vertrag und Aufmaß erzeugen, auch für eigene Kunden.", "/loesungen/handwerker"],
-            ["Für Banken", "Freigegebener Einblick in Baukosten, geprüfte Rechnungen, Nachträge und Baufortschritt. Mittelabrufe als Reporting-Paket in PDF und Excel.", "/loesungen/banken"],
-          ].map(([t, d, h]) => (
-            <Link key={t} href={h} className="group rounded-lg border border-border bg-surface p-6 shadow-card transition-colors hover:border-border-strong">
-              <h3 className="font-semibold">{t}</h3>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {([
+            [AudienceClient, "Für Auftraggeber", "Ausschreibungen für ein Gewerk oder ein ganzes Projekt, Vergabevermerk, unveränderbare Vertragsversionen, Rechnungsprüfung mit Vier-Augen-Prinzip und Baukostenprognose.", "/loesungen/auftraggeber"],
+            [AudienceContractor, "Für Handwerksbetriebe", "Passende Aufträge finden, Angebote direkt im LV bepreisen und Abschlagsrechnungen aus Vertrag und Aufmaß erzeugen, auch für eigene Kunden.", "/loesungen/handwerker"],
+            [AudiencePlanner, "Für Planungsbüros", "Architektur, Tragwerk, TGA, Energieberatung oder SiGeKo: Planungsleistungen nach Leistungsphasen anbieten oder ausschreiben.", "/leistungen"],
+            [AudienceBank, "Für Banken", "Freigegebener Einblick in Baukosten, geprüfte Rechnungen, Nachträge und Baufortschritt. Mittelabrufe als Reporting-Paket in PDF und Excel.", "/loesungen/banken"],
+          ] as const).map(([Icon, t, d, h]) => (
+            <Link key={t} href={h} className="group flex flex-col rounded-lg border border-border bg-surface p-6 shadow-card transition-colors hover:border-border-strong">
+              <Icon className="h-16 w-16" />
+              <h3 className="mt-4 font-semibold">{t}</h3>
               <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">{d}</p>
-              <span className="mt-4 inline-block text-[13.5px] font-medium text-brand">Mehr erfahren <span className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span>
+              <span className="mt-auto inline-block pt-4 text-[13.5px] font-medium text-brand">Mehr erfahren <span className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span>
             </Link>
           ))}
         </div>
