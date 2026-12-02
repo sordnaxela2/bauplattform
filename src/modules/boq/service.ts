@@ -22,10 +22,20 @@ export function boqEstimateCents(items: Pick<BoqItemRow, "quantity" | "estUnitPr
   return sum(normal.map((i) => lineTotal(i.quantity, i.estUnitPriceCents!)));
 }
 
+/** Massen-Update (eine Anweisung statt N), wichtig für LVs mit mehreren hundert Positionen. */
+async function bulkUpdateItems(tx: Tx, rows: { id: string; ordinal: string; sortOrder: number; sectionId?: string | null }[], withSection = false) {
+  for (let i = 0; i < rows.length; i += 500) {
+    const chunk = rows.slice(i, i + 500);
+    const values = sql.join(chunk.map((r) => sql`(${r.id}::uuid, ${r.ordinal}, ${r.sortOrder}::int, ${r.sectionId ?? null}::uuid)`), sql`, `);
+    if (withSection) await tx.execute(sql`update boq_items as b set ordinal = v.ordinal, sort_order = v.sort, section_id = v.sid from (values ${values}) as v(id, ordinal, sort, sid) where b.id = v.id`);
+    else await tx.execute(sql`update boq_items as b set ordinal = v.ordinal, sort_order = v.sort from (values ${values}) as v(id, ordinal, sort, sid) where b.id = v.id`);
+  }
+}
+
 /** Ordnungszahlen neu vergeben: Titel 01, 02 …; Positionen 01.001, 01.002 … (Reihenfolge = sortOrder). */
-export async function renumber(tx: Tx, boqId: string) {
+export async function renumber(tx: Tx, boqId: string, override?: { id: string; sectionId: string | null }[]) {
   const sections = await tx.select().from(schema.billOfQuantitiesSections).where(eq(schema.billOfQuantitiesSections.boqId, boqId)).orderBy(asc(schema.billOfQuantitiesSections.sortOrder));
-  const items = await tx.select().from(schema.billOfQuantitiesItems).where(eq(schema.billOfQuantitiesItems.boqId, boqId)).orderBy(asc(schema.billOfQuantitiesItems.sortOrder));
+  const items = override ?? await tx.select({ id: schema.billOfQuantitiesItems.id, sectionId: schema.billOfQuantitiesItems.sectionId }).from(schema.billOfQuantitiesItems).where(eq(schema.billOfQuantitiesItems.boqId, boqId)).orderBy(asc(schema.billOfQuantitiesItems.sortOrder));
   const sectionNo = new Map<string, string>();
   for (const [i, s] of sections.entries()) {
     const ord = pad(i + 1, 2);
@@ -33,21 +43,17 @@ export async function renumber(tx: Tx, boqId: string) {
     if (s.ordinal !== ord || s.sortOrder !== i) await tx.update(schema.billOfQuantitiesSections).set({ ordinal: ord, sortOrder: i }).where(eq(schema.billOfQuantitiesSections.id, s.id));
   }
   const counters = new Map<string, number>();
-  // Positionen in Reihenfolge der Titel, innerhalb des Titels nach sortOrder
-  const orderedSections = [...sections.map((s) => s.id), null];
-  let globalSort = 0;
-  for (const sid of orderedSections) {
-    for (const it of items.filter((x) => (x.sectionId ?? null) === sid)) {
+  const rows: { id: string; ordinal: string; sortOrder: number; sectionId: string | null }[] = [];
+  // Positionen in Reihenfolge der Titel, innerhalb des Titels nach sortOrder; Positionen ohne Titel ans Ende ("99")
+  for (const sid of [...sections.map((s) => s.id), null]) {
+    for (const it of items.filter((x) => (x.sectionId ?? null) === sid || (sid === null && x.sectionId && !sectionNo.has(x.sectionId)))) {
       const prefix = sid ? sectionNo.get(sid)! : "99";
       const n = (counters.get(prefix) ?? 0) + 1;
       counters.set(prefix, n);
-      const ord = `${prefix}.${pad(n, 3)}`;
-      if (it.ordinal !== ord || it.sortOrder !== globalSort) {
-        await tx.update(schema.billOfQuantitiesItems).set({ ordinal: ord, sortOrder: globalSort }).where(eq(schema.billOfQuantitiesItems.id, it.id));
-      }
-      globalSort++;
+      rows.push({ id: it.id, ordinal: `${prefix}.${pad(n, 3)}`, sortOrder: rows.length, sectionId: sid });
     }
   }
+  if (rows.length) await bulkUpdateItems(tx, rows, !!override);
 }
 
 export async function touchBoq(tx: Tx, boqId: string) {
@@ -166,12 +172,7 @@ export async function moveItems(boqId: string, itemIds: string[], beforeItemId: 
       idx = lastInSection ? lastInSection[1] + 1 : rest.length;
     }
     const ordered = [...rest.slice(0, idx), ...moving, ...rest.slice(idx)];
-    for (const [i, it] of ordered.entries()) {
-      const set: Partial<BoqItemRow> = { sortOrder: i };
-      if (moving.includes(it)) set.sectionId = targetSection;
-      await tx.update(schema.billOfQuantitiesItems).set(set).where(eq(schema.billOfQuantitiesItems.id, it.id));
-    }
-    await renumber(tx, boqId);
+    await renumber(tx, boqId, ordered.map((it) => ({ id: it.id, sectionId: moving.includes(it) ? targetSection : it.sectionId })));
     await touchBoq(tx, boqId);
   });
 }
@@ -210,4 +211,33 @@ export async function snapshotBoq(tx: Tx, boqId: string, reason: string, userId:
   await tx.insert(schema.billOfQuantitiesVersions).values({ boqId, version, reason, snapshot: { sections, items }, createdById: userId });
   await tx.update(schema.billOfQuantities).set({ version }).where(eq(schema.billOfQuantities.id, boqId));
   return version;
+}
+
+/** Übernimmt importierte Zeilen (Excel/CSV-Einfügen) an das Ende des LV. Titelzeilen werden zu Titeln. */
+export async function importRows(boqId: string, rows: import("./importer").ImportedRow[]) {
+  if (!rows.length) throw invalid("Keine Zeilen zum Importieren.");
+  if (rows.length > 5000) throw invalid("Maximal 5.000 Zeilen pro Import.");
+  return db.transaction(async (tx) => {
+    const secs = await tx.select().from(schema.billOfQuantitiesSections).where(eq(schema.billOfQuantitiesSections.boqId, boqId));
+    const [{ m }] = await tx.select({ m: max(schema.billOfQuantitiesItems.sortOrder) }).from(schema.billOfQuantitiesItems).where(eq(schema.billOfQuantitiesItems.boqId, boqId));
+    let sort = (m ?? -1) + 1, sSort = secs.length, sectionId: string | null = null, count = 0;
+    const batch: (typeof schema.billOfQuantitiesItems.$inferInsert)[] = [];
+    for (const r of rows) {
+      if (r.kind === "section") {
+        const [s] = await tx.insert(schema.billOfQuantitiesSections).values({ boqId, ordinal: "00", title: r.title.slice(0, 300), sortOrder: sSort++ }).returning();
+        sectionId = s.id;
+      } else {
+        if (!sectionId) {
+          const [s] = await tx.insert(schema.billOfQuantitiesSections).values({ boqId, ordinal: "00", title: "Importierte Positionen", sortOrder: sSort++ }).returning();
+          sectionId = s.id;
+        }
+        batch.push({ boqId, sectionId, ordinal: "00.000", shortText: r.shortText.slice(0, 500), longText: r.longText?.slice(0, 10000) || null, quantity: normalizeQty(r.quantity), unit: r.unit.slice(0, 20) || "psch", estUnitPriceCents: r.estUnitPriceCents, sortOrder: sort++, quantitySource: "extracted" });
+        count++;
+      }
+    }
+    for (let i = 0; i < batch.length; i += 500) await tx.insert(schema.billOfQuantitiesItems).values(batch.slice(i, i + 500));
+    await renumber(tx, boqId);
+    await touchBoq(tx, boqId);
+    return count;
+  });
 }

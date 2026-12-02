@@ -31,6 +31,6 @@ export async function answerQuestionAction(questionId: string, fd: FormData) {
     if (!q || !t) throw notFound();
     const answer = str(fd, "answer");
     if (!answer) throw invalid("Antwort fehlt.");
-    await db.update(schema.tenderQuestions).set({ answer, answeredAt: new Date() }).where(eq(schema.tenderQuestions.id, questionId));
-  }, "Antwort veröffentlicht – für alle Bieter sichtbar.");
+    await db.update(schema.tenderQuestions).set({ answer: answer.slice(0, 5000), isPublic: fd.get("public") === "on", answeredAt: new Date() }).where(eq(schema.tenderQuestions.id, questionId));
+  }, "Antwort gespeichert.");
 }

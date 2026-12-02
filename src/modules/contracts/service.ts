@@ -56,7 +56,7 @@ export async function awardBid(actor: Actor, bidId: string, opts: { awardNote: s
       .where(and(eq(schema.bids.tenderId, tender.id), ne(schema.bids.id, bidId), eq(schema.bids.status, "submitted")));
     for (const l of losers) {
       await tx.update(schema.bids).set({ status: "rejected" }).where(eq(schema.bids.id, l.bid.id));
-      await tx.insert(schema.notifications).values({ organizationId: l.bid.contractorOrgId, kind: "bid_rejected", title: `Absage: ${tender.title}`, link: "/handwerker/angebote" });
+      await tx.insert(schema.notifications).values({ organizationId: l.bid.contractorOrgId, kind: "bid_rejected", title: `Absage: ${tender.title}`, link: "/app/angebote" });
       if (l.inv) await tx.update(schema.tenderInvitations).set({ status: "rejected" }).where(eq(schema.tenderInvitations.id, l.inv.id));
     }
     if (bid.invitationId) await tx.update(schema.tenderInvitations).set({ status: "awarded" }).where(eq(schema.tenderInvitations.id, bid.invitationId));
