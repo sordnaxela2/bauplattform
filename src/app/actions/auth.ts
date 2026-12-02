@@ -8,7 +8,7 @@ import { createSession, destroySession, getSession, isMember } from "@/lib/sessi
 import { slugify } from "@/lib/utils";
 import { centroidForPostalCode } from "@/db/catalog";
 import { audit } from "@/lib/audit";
-import { rateLimit } from "@/lib/rateLimit";
+import { rateLimit, isLimited, clearLimit } from "@/lib/rateLimit";
 
 export type FormState = { error?: string; fieldErrors?: Record<string, string> } | undefined;
 
@@ -16,9 +16,14 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
   const next = String(fd.get("next") ?? "");
-  if (!rateLimit(`login:${email}`, 10, 10 * 60_000)) return { error: "Zu viele Anmeldeversuche. Bitte in 10 Minuten erneut versuchen." };
+  // Gezählt werden nur Fehlversuche (10 je 10 Minuten und E-Mail-Adresse)
+  if (isLimited(`login:${email}`, 10)) return { error: "Zu viele Anmeldeversuche. Bitte in 10 Minuten erneut versuchen." };
   const user = await db.query.users.findFirst({ where: eq(schema.users.email, email) });
-  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) return { error: "E-Mail oder Passwort ist falsch." };
+  if (!user?.passwordHash || !(await bcrypt.compare(password, user.passwordHash))) {
+    rateLimit(`login:${email}`, 10, 10 * 60_000);
+    return { error: "E-Mail oder Passwort ist falsch." };
+  }
+  clearLimit(`login:${email}`);
   const m = await db.query.organizationMembers.findFirst({ where: eq(schema.organizationMembers.userId, user.id) });
   if (!m) return { error: "Ihr Zugang ist keinem Unternehmen zugeordnet." };
   await createSession(user.id, m.organizationId);

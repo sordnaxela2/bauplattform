@@ -7,3 +7,10 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
   b.count++;
   return b.count <= limit;
 }
+
+/** Nur prüfen, ohne zu zählen (z. B. Login: gezählt werden nur Fehlversuche). */
+export function isLimited(key: string, limit: number) {
+  const b = buckets.get(key);
+  return !!b && b.reset >= Date.now() && b.count >= limit;
+}
+export function clearLimit(key: string) { buckets.delete(key); }
