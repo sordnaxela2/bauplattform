@@ -1,6 +1,6 @@
 # Wettbewerbsanalyse
 
-Stand: 02.12.2026 · Methode: Abruf öffentlich zugänglicher Websites, Hilfecenter und Produktseiten; interaktiver Durchlauf der MyHammer-Auftragsstrecke im Browser **ohne Absenden** (Abbruch vor Eingabe der E-Mail). Keine Testaufträge veröffentlicht, keine Zugangsbeschränkungen umgangen, keine Formulare abgeschickt.
+Stand: 02.12.2026 (2. Runde ergänzt: Abschnitte 6–8) · Methode: Abruf öffentlich zugänglicher Websites, Hilfecenter und Produktseiten; interaktiver Durchlauf der MyHammer-Auftragsstrecke im Browser **ohne Absenden** (Abbruch vor Eingabe der E-Mail). Keine Testaufträge veröffentlicht, keine Zugangsbeschränkungen umgangen, keine Formulare abgeschickt.
 
 **Legende**
 - 🟢 **Beobachtet**: auf der genannten Quelle selbst gesehen.
@@ -172,7 +172,7 @@ Stand: 02.12.2026 · Methode: Abruf öffentlich zugänglicher Websites, Hilfecen
 
 | Anbieter | Quelle | Beobachtete Kernaussagen 🟢/🟡 | Relevantes Prinzip |
 |---|---|---|---|
-| Check24 Profis | https://www.check24.de/profis/ → Weiterleitung auf Verbraucherportal | ⚪ Inhalt nicht ausgewertet | – |
+| Check24 Profis | Drittquellen, siehe 6.1 | Gebühr je Anfrage oder bei Vertragsabschluss, Angaben widersprüchlich 🟡 | – |
 | Thumbtack | https://www.thumbtack.com | Bedarf in Freitext beschreiben; keine Anrufe, bevor der Kunde schreibt; Garantie; Bewertungen | Kontrolle über Kontaktaufnahme beim Auftraggeber |
 | Houzz Pro | https://pro.houzz.com/pro | Takeoffs, Bid Management, Estimates, Change Orders, Subcontractor Dashboard; Menü nach Projektphase | Navigation entlang des Projektlebenszyklus |
 | PlanRadar | https://www.planradar.com/de/ | Doku, Mängel, Aufgaben; kostenloser Zugang für Auftragnehmer | Externe Beteiligte kostenlos einbinden |
@@ -196,9 +196,84 @@ Stand: 02.12.2026 · Methode: Abruf öffentlich zugänglicher Websites, Hilfecen
 7. **Durchgängige Objektkette nach Procore:** LV-Position → Angebotsposition → Vertragsposition → Nachtrag → Aufmaß → Rechnungsposition → Controlling. Niemand tippt Zahlen doppelt.
 8. **Bindung durch Software, nicht durch Provision.** Rechnungssoftware für Handwerker (HERO/sevdesk-Niveau) und Controlling/Bankreport für Auftraggeber (Alasco-Niveau) sind der Grund, nach der Vermittlung zu bleiben.
 
-## 5. Offene Rechercheaufgaben
+## 5. Offene Rechercheaufgaben (Stand 1. Runde, siehe 8 für den aktuellen Stand)
 - MyHammer: Handwerker-Preismodell und Profil-Innenansicht (Account nötig).
 - Cosuno: Bieter-Account-Pflicht, Preisspiegel-UI (Demo nötig).
 - Procore: v2.support.procore.com für Commitments, Change Orders, Retainage.
 - PlanHub Knowledge Base über Browser erneut versuchen.
 - RIB/AVAPLAN (GAEB-Referenzimplementierungen), Bauzero, Check24 Profis.
+
+---
+
+## 6. Zweite Runde: Geschäftsmodelle und Preise
+
+Quellen am 02.12.2026 gelesen. Technische Anforderungen, Software der beiden Seiten und Bankreporting stehen in
+[REQUIREMENTS_INTEGRATIONS.md](REQUIREMENTS_INTEGRATIONS.md).
+
+### 6.1 Handwerkerportale (B2C-Vermittlung)
+**Quellen:** https://www.streit-software.de/wissen/handwerk-auftraege-finden (Preisstand 01/2026) ·
+https://www.clean-invoice.com/wissen/allgemein/handwerker-portal-vergleich (03/2026) ·
+https://www.clean-invoice.com/wissen/allgemein/handwerker-vermittlung-vorteile (03/2026) ·
+https://www.my-hammer.de/assets/de_DE/My-Hammer-Sponsored-Placement-Terms-02-2026.pdf ·
+https://www.verbraucherzentrale.de/node/31533 (07/2026). Beide Vergleichsseiten stammen von Softwareanbietern 🟡.
+
+| Portal | Modell für Handwerker | Preisangaben (widersprüchlich, nur Orientierung) |
+|---|---|---|
+| MyHammer | Registrierung kostenlos, Gebühr erst, wenn der Kunde seine Kontaktdaten freigibt; zusätzlich Abo und bezahlte Platzierung | 1–39 € je Kontakt + Abo ab 25 €/Monat (Clean Invoice) bzw. 80–250 €/Monat (anderer Artikel desselben Anbieters) 🟡 |
+| Check24 Profis / Handwerk | Gebühr je Anfrage oder erst bei Vertragsabschluss | 50–120 € je Anfrage bzw. 10–15 % Provision bzw. „variabel“ 🟡 |
+| Aroundhome | Pay-per-Lead oder Provision | 5–10 % bzw. 200–500 €/Monat 🟡 |
+| Blauarbeit | Abo | 20–150 €/Monat; STREIT: 99 €/Monat 🟡 |
+| Kleinanzeigen, Handwerkconnected, Dienstleistungen24 | kostenlos bis ca. 9 €/Monat | 🟡 |
+
+**MyHammer gesponserte Platzierung** 🟢 (eigener Vertragsnachtrag 02/2026): eine Platzierung je Leistung und Gebiet, über der
+zufällig rotierenden Standardsortierung; ausdrücklich **keine Garantie** für Anfragen oder Aufträge; Preis wird erst bei
+Buchung angezeigt; monatlich verlängert, Handwerker kündigt mit 3 Tagen Frist.
+
+**Verbraucherzentrale** 🟢: Bei Vermittlungsportalen entsteht der Vertrag zwischen Kunde und Handwerker, nicht mit dem Portal;
+kein Auswahlzwang; „ein Gewerbeschein alleine“ belegt keine Qualifikation; Bewertungen nur Orientierung; Kostenfallen durch
+bezahlte Hervorhebung und aufgeschlagene Provisionen.
+
+💭 **Folge für uns:** Lead-Gebühren ohne Auftragsgarantie sind der größte Ärger der Handwerker. Unser Modell sollte Bieten
+kostenlos lassen (wie Cosuno Basic) und Geld über Software verdienen (Rechnung, Controlling, Bankreport), nicht über Kontakte.
+Verifizierung (Handwerksrolle, Freistellungsbescheinigung) sichtbar machen, weil Portale hier schwach sind.
+
+### 6.2 B2B-Vergabe und Bauausführung
+| Anbieter | Beobachtet 🟢 | Preis |
+|---|---|---|
+| **Cosuno** (Bieterseite, AGB Stand 10/2026) | Bieten auf Einladung, GAEB-Angebot mit Datei-Import, Zertifikatsverwaltung, Nachrichten im kostenlosen Basic-Paket; Premium: Marktplatz mit unbegrenzten Angeboten, höhere Sichtbarkeit; nur Unternehmer (§ 14 BGB); Ausschreibungen grundsätzlich öffentlich einsehbar; Cosuno darf Angebotsinhalte inkl. Preise per KI auswerten und aggregiert nutzen; nicht Vertragspartei | Basic kostenlos; Premium monatlich, 1 Jahr fest, 3 Monate Kündigung, Betrag nicht öffentlich. Plancraft-Nutzer 10 % Rabatt |
+| **Cosuno** (Auftraggeberseite) | Kostenplanung nach DIN 276 und BIM, LV, Preisspiegel, NU-Netzwerk mit Bonitätsauskunft, Vertrag mit Online-Unterschrift, Rechnungsprüfung, Nachträge mit Freigabe | nach Angebot |
+| **Capmo** | Bauleitung, Mängel offline, Nachtrags-Kanban mit konfigurierbaren Schritten | volumenbasiert nach Bau-/Honorarvolumen, unbegrenzte Nutzer, Einstieg „mittlerer vierstelliger Bereich“, NU kostenlos |
+| **PlanRadar** (Seite 11/2026) | Doku, Mängel, Freigabe-Workflows für Nachträge (Pro), Open API, 200+ Integrationen 🟡 | 32 / 107 / 159 USD je Nutzer/Monat, Nachunternehmer kostenlos, 4 % „Innovationsgebühr“ ab Jahr 2 |
+| **Alasco** | Finanzierungsmodul (nur Pro): Eigen-, Fremd-, Mezzaninkapital, Tranchen, Tilgung, Zinsen in der Cashflow-Prognose, Über-/Unterfinanzierung; camt.053-Import zum Zahlungsabgleich (Beta, keine Teilzahlungen) | nach Rechnungsvolumen |
+
+💭 Muster: Alle B2B-Werkzeuge lassen Nachunternehmer kostenlos zu und berechnen den Auftraggeber nach Volumen, nicht nach
+Nutzern. Das stützt unser Modell „Handwerker kostenlos bieten, Auftraggeber zahlt“.
+
+### 6.3 Bauträger-Software und Bank-Software
+| Produkt | Beobachtet 🟢 | Bedeutung für uns 💭 |
+|---|---|---|
+| **DATEX AMADEUS X** (Broschüre 11/2026, softguide 08/2026) | Projekte/Einheiten, Kaufverträge nach MaBV, Ratenpläne, Ratenanforderung, offene Posten, Mahnung mit Verzugszinsen, Sonderwünsche; Gewerkeplan Plan/Ist/Trend, Handwerkerverträge mit Nachträgen, Abschlags-/Schlussrechnungen, Skonto, Einbehalte, § 13b, Bauabzugsteuer; 350+ Auswertungen, „bankenfreundliche“ Liquiditätsübersicht, Projektbankkonten; DATEV-zertifizierte FiBu-Schnittstelle. Windows/On-Premises, optional gehostet, **nicht webbasiert**. GAEB und XRechnung nicht genannt. Ab 3.050 € je Arbeitsplatz 🟡 | Der eigentliche Funktions-Wettbewerber für Bauträger. Keine Vergabe, kein Handwerkernetzwerk, keine Bank-Online-Sicht. |
+| **abakusBT** (Bank-Software für Bauträgerkredite; ca. 40 Installationen, ab 17.798 € 🟡) | Bank erfasst je Objekt Kalkulation, Werkverträge, Kreditbeschluss (Verkaufsauflage %, „Rechnungsnachweis ab“ Betrag, Auflagen), Einheiten, Kaufverträge, Kontoumsätze, Sicherheiten; warnt, solange Eigenkapital nicht eingezahlt ist; Vier-Augen; **Import von AMADEUS-Dateien und Excel-Vorlagen**, CSV-Kontoumsätze | Banken tippen Bauträgerdaten ab oder importieren Excel. Eine strukturierte Lieferung aus unserer Plattform (Excel-Vorlage passend zur Bank-Software, später API) spart beiden Seiten Arbeit. |
+| **Foconis-GDix** (der-bank-blog 12/2026, Werbung) | Bank-Controlling mit DIN-276-Zuordnung, Frühwarnindikatoren, Kontoumsätze aus agree21 | Banken digitalisieren intern; Plattformdaten nach DIN 276 sind anschlussfähig. |
+
+### 6.4 Prüfung der Mac-Notizen
+| Aussage | Ergebnis |
+|---|---|
+| Kein Cloud-Werkzeug verbindet Vergabe, NU-Rechnungen und MaBV-Erwerberraten; nur AMADEUS (Desktop) | 🟢 bestätigt, soweit gesucht: AMADEUS deckt Kosten + NU-Rechnungen + MaBV ab, ist aber nicht webbasiert und ohne Vergabe; Cosuno, Alasco, Capmo, PlanRadar decken jeweils nur Teile ab. |
+| Wichtigste fehlende Technik: GAEB, E-Rechnung empfangen/prüfen, camt.053 | 🟢 bestätigt (Lexware/HERO/Cosuno setzen GAEB voraus, E-Rechnungsempfang Pflicht seit 2025, Alasco nutzt camt.053). |
+| Banken bekommen nur Excel/PDF, keine API/kein Standard | 🟢 bestätigt im Rahmen der Quellen (abakusBT: Excel/AMADEUS-Import; ING: Upload im Portal; kein Standard gefunden). |
+| 15-Abschnitte-Bankreport und Zugang je Projekt für Bank/Baucontroller | 🟢 inhaltlich gestützt durch Bautenstandsbericht-Inhalte (schneidertheissing) und abakusBT-Datenfelder; Gliederung in REQUIREMENTS_INTEGRATIONS.md 5.6. Bankzugang je Projekt ist gebaut, Baucontroller-Rolle fehlt. |
+
+## 7. Aktualisierte Kernerkenntnis 💭
+Die Lücke ist enger und klarer als in der ersten Runde: **Für Bauträger gibt es keine webbasierte Lösung, die Vergabe,
+Nachunternehmer-Abrechnung, MaBV-Verkauf und Bank-Mittelabruf auf einer Datenbasis verbindet.** Die Bank ist dabei der
+Hebel: Sie verlangt Kostenstand, geprüfte Rechnungen, Bautenstand und Verkaufsstand, bekommt sie heute als PDF/Excel und
+tippt sie in eigene Software ab. Wenn die Plattform diese Daten strukturiert und prüfbar liefert, hat der Bauträger einen
+Grund, alle Gewerke über die Plattform abzuwickeln, und die Handwerker kommen über die Ausschreibungen dazu.
+
+## 8. Offene Rechercheaufgaben (aktuell)
+- MyHammer-AGB (Abruf fehlgeschlagen), Instapro/Werkspot, Aroundhome direkt prüfen.
+- Cosuno-Premiumpreis und Preisspiegel-Oberfläche (Demo nötig).
+- Procore Commitments/Change Orders/Retainage (v2.support.procore.com).
+- PlanHub-Wissensdatenbank per Browser.
+- Gespräche mit Bank und Baucontroller, siehe REQUIREMENTS_INTEGRATIONS.md Abschnitt 7.
