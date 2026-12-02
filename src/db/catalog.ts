@@ -309,6 +309,96 @@ export const TRADE_CATEGORIES: { key: string; name: string; trades: CatalogTrade
   },
 ];
 
+// ---------------------------------------------------------------- Planungsleistungen
+/** Leistungsphasen nach § 34 HOAI (Objektplanung Gebäude). Honorare berechnet die Plattform nicht. */
+const LPH: Opt[] = [
+  ["lp1", "LPH 1 Grundlagenermittlung"], ["lp2", "LPH 2 Vorplanung"], ["lp3", "LPH 3 Entwurfsplanung"], ["lp4", "LPH 4 Genehmigungsplanung"],
+  ["lp5", "LPH 5 Ausführungsplanung"], ["lp6", "LPH 6 Vorbereitung der Vergabe"], ["lp7", "LPH 7 Mitwirkung bei der Vergabe"],
+  ["lp8", "LPH 8 Objektüberwachung (Bauüberwachung)"], ["lp9", "LPH 9 Objektbetreuung"],
+];
+const PLAN_COMMON: CatalogQuestion[] = [
+  { key: "gross_area", label: "Wie groß ist das Vorhaben ungefähr (Brutto-Grundfläche)?", type: "number", unit: "m²", min: 0, max: 10000000,
+    help: "Eine Schätzung genügt. Anbieter brauchen die Größe, um den Aufwand einzuschätzen." },
+  { key: "planning_status", label: "Was liegt bereits vor?", type: "multi_choice",
+    options: [["none", "Noch nichts"], ["sketch", "Skizzen oder Ideen"], ["plans", "Bestandspläne"], ["permit", "Baugenehmigung"], ["execution", "Ausführungspläne"]] },
+  { key: "planning_notes", label: "Was ist sonst wichtig?", type: "textarea", help: "z. B. Denkmalschutz, Termine, besondere Nutzung, gewünschte Arbeitsweise (BIM)." },
+];
+const lphRules = (prefix: string, section: string, opts: Opt[]): CatalogRule[] =>
+  opts.map(([v, l]) => ({ key: `${prefix}_${v}`, section, short: l, long: "Leistung gemäß HOAI bzw. Leistungsbeschreibung des Auftraggebers; Umfang im Angebot zu konkretisieren.", unit: "psch", qty: "1", when: has("phases", v) }));
+const servicesRules = (section: string, opts: Opt[]): CatalogRule[] =>
+  opts.map(([v, l]) => ({ key: v, section, short: l, long: "Leistung gemäß Beschreibung des Auftraggebers; Umfang im Angebot zu konkretisieren.", unit: "psch", qty: "1", when: has("services", v) }));
+
+const TWP_LPH: Opt[] = LPH.filter(([v]) => ["lp1", "lp2", "lp3", "lp4", "lp5", "lp6"].includes(v));
+const TGA_LPH: Opt[] = LPH;
+const ENERGY: Opt[] = [["isfp", "Individueller Sanierungsfahrplan (iSFP)"], ["beg", "Fördermittelberatung und Antrag (BEG)"], ["geg", "Nachweis nach Gebäudeenergiegesetz (GEG)"],
+  ["thermal_bridges", "Wärmebrückenberechnung"], ["sound", "Schallschutznachweis"], ["supervision", "Energetische Baubegleitung"], ["certificate", "Energieausweis"]];
+const FIRE: Opt[] = [["concept", "Brandschutzkonzept / Brandschutznachweis"], ["review", "Prüfung bestehender Brandschutz"], ["site", "Fachbauleitung Brandschutz"], ["escape", "Flucht- und Rettungspläne"]];
+const SURVEY: Opt[] = [["siteplan", "Amtlicher Lageplan"], ["stakeout", "Absteckung (Grob- und Feinabsteckung)"], ["asbuilt", "Gebäudeeinmessung"], ["inventory", "Bestandsaufmaß"]];
+const SOIL: Opt[] = [["geo", "Baugrundgutachten"], ["infiltration", "Versickerungsgutachten"], ["contamination", "Altlasten- und Schadstoffuntersuchung"], ["building_materials", "Schadstoffkataster Gebäude (Asbest, PAK, KMF)"]];
+const SIGEKO: Opt[] = [["plan", "SiGe-Plan und Unterlage für spätere Arbeiten (Planungsphase)"], ["execution", "Koordination während der Ausführung"]];
+const SITE: Opt[] = [["supervision", "Objektüberwachung / Bauüberwachung"], ["specialist", "Fachbauleitung (z. B. TGA)"], ["owner_rep", "Bauherrenvertretung / Projektsteuerung"], ["acceptance", "Abnahmebegleitung und Mängelverfolgung"]];
+
+const PLANNING: { key: string; name: string; trades: CatalogTrade[] } = {
+  key: "planung", name: "Planung & Gutachten", trades: [
+    { key: "architektur", name: "Architektur / Objektplanung", din: "700", keywords: ["Architekt", "Bauantrag", "Entwurf", "HOAI", "Genehmigungsplanung", "Planer"],
+      description: "Objektplanung von der Grundlagenermittlung bis zur Bauüberwachung, einzeln nach Leistungsphasen.",
+      questions: [
+        { key: "phases", label: "Welche Leistungsphasen werden benötigt?", type: "multi_choice", required: true, help: "Leistungsphasen nach HOAI. Mehrfachauswahl möglich.", options: LPH },
+        { key: "building_permit", label: "Ist ein Bauantrag nötig?", type: "single_choice", options: [["yes", "Ja"], ["no", "Nein"], ["unclear", "Noch unklar"]] },
+        ...PLAN_COMMON,
+      ], rules: lphRules("arch", "Objektplanung", LPH) },
+    { key: "tragwerksplanung", name: "Tragwerksplanung / Statik", din: "700", keywords: ["Statik", "Statiker", "Tragwerk", "Standsicherheit", "Wanddurchbruch"],
+      questions: [
+        { key: "phases", label: "Welche Leistungen werden benötigt?", type: "multi_choice", required: true, options: TWP_LPH },
+        { key: "structure_task", label: "Worum geht es?", type: "single_choice", options: [["new", "Neubau"], ["opening", "Wanddurchbruch / Deckenöffnung"], ["extension", "Anbau / Aufstockung"], ["assessment", "Begutachtung Bestand"]] },
+        ...PLAN_COMMON,
+      ], rules: lphRules("twp", "Tragwerksplanung", TWP_LPH) },
+    { key: "tga-planung", name: "TGA-Planung (Heizung, Lüftung, Sanitär, Elektro)", din: "700", keywords: ["Haustechnik", "TGA", "Fachplaner", "Heizlast", "Lüftungsplanung", "Elektroplanung"],
+      questions: [
+        { key: "systems", label: "Welche Anlagen sollen geplant werden?", type: "multi_choice", required: true,
+          options: [["heating", "Heizung / Wärmepumpe"], ["ventilation", "Lüftung / Klima"], ["sanitary", "Sanitär"], ["electrical", "Elektro"], ["pv", "Photovoltaik"]] },
+        { key: "phases", label: "Welche Leistungsphasen werden benötigt?", type: "multi_choice", required: true, options: TGA_LPH },
+        ...PLAN_COMMON,
+      ], rules: lphRules("tga", "TGA-Planung", TGA_LPH) },
+    { key: "energieberatung", name: "Bauphysik & Energieberatung", din: "700", keywords: ["Energieberater", "iSFP", "BEG", "GEG", "Wärmeschutz", "Schallschutz", "Energieausweis"],
+      questions: [{ key: "services", label: "Welche Leistungen werden benötigt?", type: "multi_choice", required: true, options: ENERGY }, ...PLAN_COMMON],
+      rules: servicesRules("Bauphysik und Energieberatung", ENERGY) },
+    { key: "brandschutzplanung", name: "Brandschutzplanung", din: "700", keywords: ["Brandschutzkonzept", "Brandschutzgutachter", "Fluchtweg"],
+      questions: [{ key: "services", label: "Welche Leistungen werden benötigt?", type: "multi_choice", required: true, options: FIRE }, ...PLAN_COMMON],
+      rules: servicesRules("Brandschutz", FIRE) },
+    { key: "vermessung", name: "Vermessung", din: "700", keywords: ["Vermesser", "Lageplan", "Absteckung", "Einmessung", "Aufmaß"],
+      questions: [{ key: "services", label: "Welche Leistungen werden benötigt?", type: "multi_choice", required: true, options: SURVEY }, ...PLAN_COMMON],
+      rules: servicesRules("Vermessung", SURVEY) },
+    { key: "bodengutachten", name: "Boden- und Schadstoffgutachten", din: "700", keywords: ["Baugrund", "Bodengutachten", "Geotechnik", "Altlasten", "Asbestgutachten"],
+      questions: [{ key: "services", label: "Welche Gutachten werden benötigt?", type: "multi_choice", required: true, options: SOIL }, ...PLAN_COMMON],
+      rules: servicesRules("Gutachten", SOIL) },
+    { key: "sigeko", name: "SiGeKo (Sicherheits- und Gesundheitsschutzkoordination)", din: "700", keywords: ["SiGeKo", "Baustellenverordnung", "SiGe-Plan", "Arbeitsschutz"],
+      questions: [{ key: "services", label: "Welche Leistungen werden benötigt?", type: "multi_choice", required: true, options: SIGEKO },
+        { key: "workers", label: "Arbeiten Beschäftigte mehrerer Arbeitgeber gleichzeitig auf der Baustelle?", type: "single_choice", options: YESNO, help: "Dann ist nach Baustellenverordnung ein Koordinator zu bestellen." },
+        ...PLAN_COMMON],
+      rules: servicesRules("Sicherheits- und Gesundheitsschutzkoordination", SIGEKO) },
+    { key: "bauleitung", name: "Bauleitung & Projektsteuerung", din: "700", keywords: ["Bauleiter", "Bauüberwachung", "Projektsteuerung", "Bauherrenvertretung"],
+      questions: [{ key: "services", label: "Welche Leistungen werden benötigt?", type: "multi_choice", required: true, options: SITE },
+        { key: "duration_months", label: "Wie lange dauert die Bauphase ungefähr?", type: "number", unit: "Monate", min: 0, max: 120 }, ...PLAN_COMMON],
+      rules: servicesRules("Bauleitung und Projektsteuerung", SITE) },
+  ],
+};
+TRADE_CATEGORIES.push(PLANNING);
+
+/**
+ * Fertige Pakete für typische Vorhaben: mehrere Leistungen auf einmal wählen.
+ * Wird in die Tabelle trade_packages geschrieben; Änderungen erfolgen dort, nicht im Frontend.
+ */
+export const TRADE_PACKAGES: { key: string; name: string; description: string; trades: string[] }[] = [
+  { key: "badsanierung", name: "Badsanierung", description: "Rückbau, Sanitär, Elektro, Fliesen, Trockenbau, Maler", trades: ["abbruch", "sanitaer", "elektro", "fliesen", "trockenbau", "maler"] },
+  { key: "dachgeschossausbau", name: "Dachgeschossausbau", description: "Dämmung, Trockenbau, Elektro, Fenster, Boden, Maler", trades: ["waermedaemmung", "trockenbau", "elektro", "fensterbau", "bodenbelag", "maler"] },
+  { key: "wohnung-sanieren", name: "Wohnung sanieren", description: "Elektro, Sanitär, Trockenbau, Boden, Maler", trades: ["elektro", "sanitaer", "trockenbau", "bodenbelag", "maler"] },
+  { key: "rohbau-komplett", name: "Rohbau komplett", description: "Erdarbeiten, Rohbau, Gerüst, Zimmerer, Dach", trades: ["erdarbeiten", "rohbau", "geruestbau", "zimmerer", "dachdecker"] },
+  { key: "energetische-sanierung", name: "Energetische Sanierung", description: "Energieberatung, Dämmung, Fenster, Heizung, Photovoltaik", trades: ["energieberatung", "waermedaemmung", "fensterbau", "heizung", "photovoltaik"] },
+  { key: "planung-neubau", name: "Planung Neubau", description: "Architektur, Statik, TGA, Bauphysik, Vermessung, Bodengutachten, SiGeKo", trades: ["architektur", "tragwerksplanung", "tga-planung", "energieberatung", "vermessung", "bodengutachten", "sigeko"] },
+  { key: "planung-umbau", name: "Planung Umbau / Sanierung", description: "Architektur, Statik, Brandschutz, Schadstoffgutachten", trades: ["architektur", "tragwerksplanung", "brandschutzplanung", "bodengutachten"] },
+];
+
 /** Generischer Fragenkatalog für Gewerke ohne eigenen Katalog. */
 export const GENERIC_QUESTIONS: CatalogQuestion[] = [
   { key: "scope_text", label: "Beschreiben Sie die gewünschte Leistung", type: "textarea", required: true, help: "Was soll gemacht werden, in welchem Umfang, mit welchen Besonderheiten?" },

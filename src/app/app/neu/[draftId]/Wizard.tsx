@@ -208,9 +208,9 @@ function StepKind({ data, update }: { data: DraftData; update: U }) {
       <div className="grid gap-2 sm:grid-cols-3">
         <Choice selected={data.scope === "single"} onClick={() => update("scope", "single")} title="Einzelnes Gewerk" sub="z. B. nur Trockenbau" />
         <Choice selected={data.scope === "multi"} onClick={() => update("scope", "multi")} title="Mehrere Gewerke" sub="Je Gewerk eine eigene Ausschreibung" />
-        <Choice selected={data.scope === "gc"} onClick={() => update("scope", "gc")} title="Generalunternehmer" sub="Gesamtleistung an einen Anbieter" />
+        <Choice selected={data.scope === "gc"} onClick={() => update("scope", "gc")} title="Als Paket (Generalunternehmer)" sub="Alle Gewerke in einer Ausschreibung an einen Anbieter" />
       </div>
-      {data.scope === "gc" && <p className="mt-2 text-xs text-ink-2">Hinweis: Für GU-Vergaben wählen Sie alle Gewerke aus. Die Ausschreibung wird je Gewerk erstellt; eine gebündelte GU-Paketvergabe ist <b>noch nicht verfügbar</b>.</p>}
+      {data.scope === "gc" && <p className="mt-2 text-xs text-ink-2">Wählen Sie alle Gewerke des Pakets aus. Es entsteht <b>eine</b> Ausschreibung mit einem gemeinsamen Leistungsverzeichnis (je Gewerk ein Titel); ein Anbieter bietet auf alles.</p>}
     </div>
   );
 }
@@ -253,7 +253,7 @@ function StepTrades({ p, data, update }: { p: Props; data: DraftData; update: U 
   const match = (t: Trade) => !s || t.name.toLowerCase().includes(s) || t.keywords.some((k) => k.toLowerCase().includes(s));
   return (
     <div>
-      <H title="Welche Gewerke werden benötigt?" sub={data.scope === "single" ? "Wählen Sie ein Gewerk. Für mehrere Gewerke stellen Sie im Schritt „Vorhaben“ den Umfang um." : "Wählen Sie alle benötigten Gewerke. Je Gewerk entsteht eine eigene Ausschreibung."} />
+      <H title="Welche Gewerke werden benötigt?" sub={data.scope === "single" ? "Wählen Sie ein Gewerk. Für mehrere Gewerke stellen Sie im Schritt „Vorhaben“ den Umfang um." : (data.scope === "gc" ? "Wählen Sie alle Gewerke des Pakets. Sie werden gemeinsam in einer Ausschreibung vergeben." : "Wählen Sie alle benötigten Gewerke. Je Gewerk entsteht eine eigene Ausschreibung.")} />
       <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Gewerk oder Leistung suchen, z. B. Rigips, Estrich, Wallbox" className="max-w-md" aria-label="Gewerk suchen" />
       {sel.size > 0 && <div className="mt-3 flex flex-wrap gap-2">{[...sel].map((id) => { const t = p.trades.find((x) => x.id === id); return t && <button key={id} onClick={() => toggle(id)} className="rounded-full bg-brand px-3 py-1 text-xs text-white">{t.name} ×</button>; })}</div>}
       <div className="mt-5 space-y-5">

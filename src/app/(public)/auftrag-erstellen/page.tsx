@@ -4,7 +4,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/session";
 import { loadQuestionnaire } from "@/modules/questionnaire/repo";
-import { findGuestDraft, GUEST_MAX_FILES, GUEST_STEPS, TIMINGS, type GuestData } from "@/modules/guest/service";
+import { findGuestDraft, GUEST_MAX_FILES, GUEST_MAX_TRADES, GUEST_STEPS, TIMINGS, type GuestData } from "@/modules/guest/service";
 import { aiConfigured } from "@/modules/ai/provider";
 import { GuestWizard } from "./GuestWizard";
 
@@ -39,8 +39,11 @@ export default async function StartOrder({ searchParams }: { searchParams: Promi
 
   const data = (guest?.status === "open" ? guest.data : {}) as GuestData;
   const cats = await db.select().from(schema.tradeCategories).orderBy(asc(schema.tradeCategories.sortOrder));
-  const trades = (await db.select({ id: schema.trades.id, key: schema.trades.key, name: schema.trades.name, categoryId: schema.trades.categoryId, keywords: schema.trades.keywords, hasQuestionnaire: schema.trades.hasQuestionnaire })
+  const trades = (await db.select({ id: schema.trades.id, key: schema.trades.key, name: schema.trades.name, parentId: schema.trades.parentId, categoryId: schema.trades.categoryId, keywords: schema.trades.keywords, hasQuestionnaire: schema.trades.hasQuestionnaire })
     .from(schema.trades).where(eq(schema.trades.active, true)).orderBy(asc(schema.trades.sortOrder))).filter((t) => !t.key.startsWith("_"));
+  const packages = (await db.select().from(schema.tradePackages).where(eq(schema.tradePackages.active, true)).orderBy(asc(schema.tradePackages.sortOrder)))
+    .map((pk) => ({ key: pk.key, name: pk.name, description: pk.description ?? "", tradeIds: (pk.tradeIds as string[]).filter((id) => trades.some((t) => t.id === id)) }))
+    .filter((pk) => pk.tradeIds.length > 1);
   const questionnaires = [];
   for (const tid of data.tradeIds ?? []) {
     const t = trades.find((x) => x.id === tid);
@@ -65,6 +68,8 @@ export default async function StartOrder({ searchParams }: { searchParams: Promi
       matching={matching}
       timings={TIMINGS}
       maxFiles={GUEST_MAX_FILES}
+      maxTrades={GUEST_MAX_TRADES}
+      packages={packages}
       aiReal={aiConfigured()}
       openAi={sp.ki === "1"}
       loggedInAs={session ? session.name : null}

@@ -4,9 +4,9 @@
  */
 import "dotenv/config";
 import bcrypt from "bcryptjs";
-import { eq, and, asc } from "drizzle-orm";
+import { eq, and, asc, inArray } from "drizzle-orm";
 import { db, schema, pg } from "../src/db";
-import { TRADE_CATEGORIES, GENERIC_QUESTIONS, DIN276, centroidForPostalCode, type CatalogQuestion, type CatalogRule } from "../src/db/catalog";
+import { TRADE_CATEGORIES, TRADE_PACKAGES, GENERIC_QUESTIONS, DIN276, centroidForPostalCode, type CatalogQuestion, type CatalogRule } from "../src/db/catalog";
 import { PERMISSIONS, type MemberRole } from "../src/lib/permissions";
 import type { Actor } from "../src/lib/actor";
 import { renumber, snapshotBoq } from "../src/modules/boq/service";
@@ -54,6 +54,12 @@ async function seedCatalog() {
       }
       if (t.questions) await writeQuestions(tr.id, t.questions, t.rules);
     }
+  }
+  for (const [i, pk] of TRADE_PACKAGES.entries()) {
+    const rows = await db.select({ id: schema.trades.id, key: schema.trades.key }).from(schema.trades).where(inArray(schema.trades.key, pk.trades));
+    const ids = pk.trades.map((k) => rows.find((r) => r.key === k)?.id).filter((x): x is string => !!x);
+    if (ids.length !== pk.trades.length) throw new Error(`Paket ${pk.key}: unbekannte Leistung`);
+    await db.insert(schema.tradePackages).values({ key: pk.key, name: pk.name, description: pk.description, tradeIds: ids, sortOrder: i });
   }
   const [gc] = await db.insert(schema.tradeCategories).values({ key: "_system", name: "System", sortOrder: 99 }).returning();
   const [generic] = await db.insert(schema.trades).values({ categoryId: gc.id, key: "_generic", name: "Allgemeiner Fragenkatalog", hasQuestionnaire: true, active: false }).returning();

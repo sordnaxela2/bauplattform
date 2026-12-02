@@ -20,11 +20,12 @@ const STEPS: { key: StepKey; title: string }[] = [
   { key: "leistung", title: "Leistung" }, { key: "fragen", title: "Details" }, { key: "beschreibung", title: "Beschreibung" },
   { key: "termin", title: "Termin" }, { key: "ort", title: "Ort" }, { key: "konto", title: "Abschicken" },
 ];
-type Trade = { id: string; key: string; name: string; categoryId: string; keywords: string[]; hasQuestionnaire: boolean };
+type Trade = { id: string; key: string; name: string; parentId: string | null; categoryId: string; keywords: string[]; hasQuestionnaire: boolean };
+type Pkg = { key: string; name: string; description: string; tradeIds: string[] };
 type QN = { tradeId: string; tradeName: string; generic: boolean; questions: Question[] };
 type Props = {
   initialStep: StepKey; data: GuestData; categories: { id: string; name: string }[]; trades: Trade[]; questionnaires: QN[];
-  matching: number; timings: [string, string, string][]; maxFiles: number; aiReal: boolean; openAi: boolean; loggedInAs: string | null; limitError: boolean; linkError?: boolean; fromAssistant?: boolean;
+  matching: number; timings: [string, string, string][]; maxFiles: number; maxTrades: number; packages: Pkg[]; aiReal: boolean; openAi: boolean; loggedInAs: string | null; limitError: boolean; linkError?: boolean; fromAssistant?: boolean;
 };
 type U = <K extends keyof GuestData>(k: K, v: GuestData[K]) => void;
 
@@ -187,10 +188,17 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
   const [cat, setCat] = useState<string | null>(null);
   const [ai, setAi] = useState(p.openAi && !data.tradeIds?.length);
   const selected = data.tradeIds ?? [];
-  const toggle = (id: string) => {
-    const nextIds = selected.includes(id) ? selected.filter((x) => x !== id) : selected.length >= 5 ? selected : [...selected, id];
-    void onTrades(nextIds);
+  const [limitMsg, setLimitMsg] = useState<string | null>(null);
+  const setIds = (ids: string[]) => {
+    const uniq = [...new Set(ids)];
+    if (uniq.length > p.maxTrades) { setLimitMsg(`Höchstens ${p.maxTrades} Leistungen je Auftrag. Bitte entfernen Sie zuerst andere.`); return; }
+    setLimitMsg(null);
+    void onTrades(uniq);
   };
+  const toggle = (id: string) => setIds(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
+  /** Mehrere Leistungen auf einmal: sind alle schon gewählt, werden sie wieder entfernt. */
+  const toggleMany = (ids: string[]) => setIds(ids.every((id) => selected.includes(id)) ? selected.filter((x) => !ids.includes(x)) : [...selected, ...ids]);
+  const block = (catId: string) => p.trades.filter((t) => t.categoryId === catId && !t.parentId).map((t) => t.id);
   const hits = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (s.length < 2) return [];
@@ -205,14 +213,27 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
       </div>
       {ai ? <AiDraft p={p} data={data} /> : <>
       {selected.length > 0 && (
-        <div className="mb-5 flex flex-wrap gap-2" aria-label="Ausgewählte Leistungen">
+        <div className="mb-5">
+        <div className="mb-2 text-[13px] text-ink-2">{selected.length === 1 ? "1 Leistung gewählt" : `${selected.length} Leistungen gewählt`}</div>
+        <div className="flex flex-wrap gap-2" aria-label="Ausgewählte Leistungen">
           {selected.map((id) => { const t = p.trades.find((x) => x.id === id); return t && (
             <span key={id} className="inline-flex items-center gap-1 rounded-full border border-brand bg-brand-soft px-3 py-1 text-sm text-brand">
               {t.name}<button type="button" aria-label={`${t.name} entfernen`} onClick={() => toggle(id)}><X className="h-3.5 w-3.5" /></button>
             </span>
           ); })}
         </div>
+        {selected.length > 1 && (
+          <fieldset className="mt-4">
+            <legend className="mb-2 text-sm font-medium">Wie möchten Sie die Leistungen vergeben?</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Choice selected={(data.award ?? "single") === "single"} onClick={() => update("award", "single")} title="Einzeln je Leistung" sub="Je Leistung eigene Angebote von Fachbetrieben. Mehr Auswahl, Sie koordinieren." />
+              <Choice selected={data.award === "package"} onClick={() => update("award", "package")} title="Als Paket an einen Anbieter" sub="Ein Angebot für alles, z. B. von einem Generalunternehmer. Weniger Koordination." />
+            </div>
+          </fieldset>
+        )}
+        </div>
       )}
+      {limitMsg && <p role="alert" className="mb-3 text-sm text-bad">{limitMsg}</p>}
       <div className="relative">
         <div className="flex items-center gap-2 rounded-md border border-border bg-surface px-3 shadow-xs focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
           <Search className="h-4 w-4 text-ink-3" />
@@ -226,12 +247,37 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
         {q.trim().length >= 2 && !hits.length && <p className="mt-2 text-sm text-ink-2">Keine passende Leistung gefunden. Wählen Sie eine Kategorie oder beschreiben Sie Ihr Vorhaben unten.</p>}
       </div>
 
-      <h2 className="mb-2 mt-7 text-sm font-medium">Kategorien</h2>
+      {p.packages.length > 0 && <>
+        <h2 className="mb-1 mt-7 text-sm font-medium">Pakete für typische Vorhaben</h2>
+        <p className="mb-2 text-[13px] text-ink-3">Wählt mehrere Leistungen auf einmal. Einzelne können Sie danach wieder abwählen.</p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {p.packages.map((pk) => {
+            const all = pk.tradeIds.every((id) => selected.includes(id));
+            return <Choice key={pk.key} selected={all} onClick={() => toggleMany(pk.tradeIds)} title={pk.name} sub={pk.description} />;
+          })}
+        </div>
+      </>}
+
+      <h2 className="mb-1 mt-7 text-sm font-medium">Kategorien</h2>
+      <p className="mb-2 text-[13px] text-ink-3">Öffnen Sie einen Bereich und haken Sie alle benötigten Leistungen an, auch aus mehreren Bereichen.</p>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {p.categories.filter((c) => p.trades.some((t) => t.categoryId === c.id)).map((c) => <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)} title={c.name} sub={`${p.trades.filter((t) => t.categoryId === c.id).length} Leistungen`} />)}
+        {p.categories.filter((c) => p.trades.some((t) => t.categoryId === c.id)).map((c) => {
+          const n = p.trades.filter((t) => t.categoryId === c.id && selected.includes(t.id)).length;
+          return <Choice key={c.id} selected={cat === c.id} onClick={() => setCat(cat === c.id ? null : c.id)} title={c.name} sub={n ? `${n} gewählt` : `${p.trades.filter((t) => t.categoryId === c.id).length} Leistungen`} />;
+        })}
       </div>
-      {cat && (
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      {cat && (<>
+        {(() => {
+          const ids = block(cat); const all = ids.length > 0 && ids.every((id) => selected.includes(id));
+          const name = p.categories.find((c) => c.id === cat)?.name ?? "";
+          return (
+            <label className={cn("mt-3 flex cursor-pointer items-center gap-2 rounded-lg border border-dashed p-3 text-sm font-medium", all ? "border-brand bg-brand-soft" : "border-border-strong")}>
+              <input type="checkbox" checked={all} onChange={() => toggleMany(ids)} />
+              <span className="flex-1">Ganzen Bereich „{name}“ wählen</span><span className="text-xs font-normal text-ink-3">{ids.length} Leistungen</span>
+            </label>
+          );
+        })()}
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
           {p.trades.filter((t) => t.categoryId === cat).map((t) => (
             <label key={t.id} className={cn("flex cursor-pointer items-center gap-2 rounded-lg border p-3 text-sm", selected.includes(t.id) ? "border-brand bg-brand-soft" : "border-border")}>
               <input type="checkbox" checked={selected.includes(t.id)} onChange={() => toggle(t.id)} />
@@ -239,7 +285,7 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
             </label>
           ))}
         </div>
-      )}
+      </>)}
 
       </>}
     </div>
@@ -461,6 +507,7 @@ function StepAccount({ p, data, go }: { p: Props; data: GuestData; go: (k: StepK
   const answered = p.questionnaires.reduce((a, q) => a + questionnaireCompleteness(q.questions, data.answers?.[q.tradeId] ?? {}).answered, 0);
   const rows: [string, React.ReactNode, StepKey][] = [
     ["Leistung", tradeNames || "–", "leistung"],
+    ...((data.tradeIds?.length ?? 0) > 1 ? [["Vergabe", data.award === "package" ? "Als Paket an einen Anbieter (eine Ausschreibung)" : "Einzeln je Leistung (je Leistung eine Ausschreibung)", "leistung"] as [string, React.ReactNode, StepKey]] : []),
     ["Details", `${answered} Angaben`, "fragen"],
     ["Beschreibung", <span key="d" className="line-clamp-3 whitespace-pre-line">{data.job?.title ? <b>{data.job.title}: </b> : null}{data.job?.description}</span>, "beschreibung"],
     ["Fotos/Pläne", data.files?.length ? `${data.files.length} Datei(en)` : "keine", "beschreibung"],

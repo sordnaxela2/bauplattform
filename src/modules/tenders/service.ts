@@ -195,13 +195,17 @@ export async function publishDraft(actor: Actor, draftId: string, opts: { asDraf
       await tx.insert(schema.projectMembers).values({ projectId, organizationId: actor.orgId, role: "owner" });
     }
     const ids: string[] = [];
-    const multi = trades.length > 1;
-    for (const trade of trades) {
+    // Paketvergabe: eine Ausschreibung mit allen Leistungen (ein Anbieter, z. B. Generalunternehmer)
+    const pkg = data.scope === "gc" && trades.length > 1;
+    const ordered = (data.tradeIds ?? []).map((id) => trades.find((t) => t.id === id)).filter((t): t is (typeof trades)[number] => !!t);
+    const multi = trades.length > 1 && !pkg;
+    for (const trade of pkg ? ordered.slice(0, 1) : ordered) {
       const n = await nextNumber(tx, actor.orgId, "tender");
       const [t] = await tx.insert(schema.tenders).values({
         organizationId: actor.orgId, projectId: projectId!, tradeId: trade.id, draftId,
         number: `A-${new Date().getFullYear()}-${String(n).padStart(4, "0")}`,
-        title: `${trade.name} – ${p.name ?? "Projekt"}`, description: p.description ?? null,
+        title: pkg ? `Paket: ${ordered.map((t) => t.name).join(", ")} – ${p.name ?? "Projekt"}`.slice(0, 300) : `${trade.name} – ${p.name ?? "Projekt"}`, description: p.description ?? null,
+        packageTradeIds: pkg ? ordered.map((t) => t.id) : [],
         status: opts.asDraft ? "draft" : "published",
         visibility: data.publication?.mode ?? "public",
         contractType: data.terms?.contractType ?? "unit_price", materialIncluded: data.terms?.materialIncluded ?? true,
