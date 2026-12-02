@@ -9,7 +9,8 @@ Abschlagsrechnung → Freigabe → Zahlung → Controlling → Bankreport. Siehe
 - Hosting in der EU, verwaltetes Postgres, Objektspeicher, Backups, Monitoring
 - Rate-Limit und Sessions in Redis/Postgres, 2-Faktor-Anmeldung, Virenscan
 - GAEB DA XML (X81–X86) Import/Export, Excel-Import mit Spaltenzuordnung
-- E-Rechnung: XRechnung und ZUGFeRD lesen und erzeugen (Pflicht im B2B ab 2025/2027/2028)
+- E-Rechnung: XRechnung erzeugen ✅; externe E-Rechnungen empfangen (XRechnung/ZUGFeRD), ZUGFeRD erzeugen, XRechnung 4.0 (siehe `DEVELOPER_REQUIREMENTS.md`)
+- Steuerliche Abnahme: Sicherheitseinbehalt vor/nach USt, DATEV-Konten und BU-Schlüssel, § 13b bei Bauträgern
 - Fragenkataloge für alle 49 Gewerke vertiefen (heute 7 tief, Rest generisch)
 
 ## Phase 3 – Ausführung

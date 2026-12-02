@@ -15,11 +15,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const nav: { group?: string; items: NavItem[] }[] = [{ items: [{ href: "/app", label: "Übersicht", exact: true }] }];
   if (client) nav.push({ group: "Auftraggeber", items: [
     { href: "/app/neu", label: "Auftrag erstellen" }, { href: "/app/projekte", label: "Projekte & Controlling" }, { href: "/app/ausschreibungen", label: "Ausschreibungen" },
-    { href: "/app/auftraege", label: "Aufträge & Nachträge" }, { href: "/app/rechnungen?sicht=eingang", label: "Rechnungseingang" }, { href: "/app/zahlungen", label: "Zahlungen" }, { href: "/app/netzwerk", label: "Handwerkernetzwerk" },
+    { href: "/app/auftraege", label: "Aufträge & Nachträge" }, { href: "/app/rechnungen?sicht=eingang", label: "Rechnungseingang" }, { href: "/app/zahlungen", label: "Zahlungen" }, { href: "/app/buchhaltung", label: "Buchhaltung & Exporte" }, { href: "/app/netzwerk", label: "Handwerkernetzwerk" },
   ] });
   if (contractor) nav.push({ group: "Handwerk", items: [
     { href: "/app/passend", label: "Passende Bauaufträge" }, { href: "/app/einladungen", label: "Einladungen" }, { href: "/app/merkliste", label: "Merkliste" }, { href: "/app/angebote", label: "Meine Angebote" },
     { href: "/app/auftraege?sicht=ausfuehrung", label: "Meine Aufträge" }, { href: "/app/rechnungen?sicht=ausgang", label: "Rechnungen" },
+    ...(client ? [] : [{ href: "/app/buchhaltung", label: "Buchhaltung & Exporte" }]),
   ] });
   if (k === "bank") nav.push({ group: "Bank", items: [{ href: "/app/bank", label: "Finanzierte Projekte" }] });
   if (user.isPlatformAdmin) nav.push({ group: "Administration", items: [{ href: "/app/admin", label: "Übersicht" }, { href: "/app/admin/gewerke", label: "Gewerke & Fragen" }, { href: "/app/admin/postausgang", label: "E-Mail-Postausgang" }, { href: "/app/admin/protokoll", label: "Systemprotokoll" }] });

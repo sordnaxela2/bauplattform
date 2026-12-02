@@ -23,6 +23,7 @@ PostgreSQL 16, definiert in `src/db/schema.ts` (Drizzle ORM), angelegt mit `npm 
 | Verträge | `contracts`, `contract_items`, `contract_versions`, `change_orders`, `measurements`, `progress_reports` |
 | Rechnungen und Zahlungen | `invoices`, `invoice_items`, `invoice_approvals`, `payments`, `payment_requests` |
 | Finanzierung | `financing_facilities`, `drawdown_requests`, `drawdown_items` |
+| Buchhaltung und Steuern | `accounting_settings` (DATEV, Rechnungskontakt, Kostenstellen), `partner_accounts` (Kreditoren/Debitoren), `export_runs` (Exportprotokoll mit SHA-256), `tax_exemption_certificates` (§ 48b EStG) |
 | Kommunikation | `conversations`, `messages`, `notifications`, `email_outbox`, `reviews` |
 | Betrieb | `audit_logs`, `ai_requests`, `number_sequences` |
 

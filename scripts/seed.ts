@@ -196,6 +196,22 @@ async function main() {
   const bank = await org({ name: "Musterbank Rhein AG (Demo)", slug: "musterbank", kind: "bank", city: "Düsseldorf", postalCode: "40212", legalForm: "AG" });
   await user("kredit@musterbank.demo.bau", "Julia Hartmann (Baufinanzierung)", bank.id, "owner");
 
+  // ------------------------------------------------------------------ Buchhaltung, E-Rechnung, Bauabzugsteuer (Demo)
+  const streets: [string, string][] = [["trockenbau-schneider", "Industriestraße 12"], ["innenausbau-kaya", "Venloer Straße 88"], ["akustik-west", "Hafenstraße 4"], ["maler-hoffmann", "Kölner Straße 210"], ["elektro-brandt", "Rüttenscheider Straße 50"], ["lux-elektro", "Kurfürstenstraße 9"], ["bau-meyer", "Gewerbering 3"], ["bodenwerk-krefeld", "Ostwall 17"], ["hsk-haustechnik", "Huyssenallee 20"], ["ruhr-wohnen", "Kettwiger Straße 2"]];
+  for (const [slug, street] of streets) await db.update(schema.organizations).set({ street }).where(eq(schema.organizations.slug, slug));
+  const contacts: [string, string, string, string][] = [
+    [rheinwerk.id, "Anna Bauer (Rechnungseingang)", "+49 211 000000-10", "rechnungseingang@rheinwerk.demo.bau"],
+    [schneider.org.id, "Thomas Schneider", "+49 2131 000000-0", "rechnung@schneider.demo.bau"],
+    [meyer.org.id, "Stefan Meyer", "+49 2161 000000-0", "rechnung@meyer.demo.bau"],
+  ];
+  for (const [organizationId, invoiceContactName, invoiceContactPhone, invoiceContactEmail] of contacts) {
+    await db.insert(schema.accountingSettings).values({ organizationId, invoiceContactName, invoiceContactPhone, invoiceContactEmail, ...(organizationId === rheinwerk.id ? { consultantNo: 1001, clientNo: 1, inputVatDeductible: false } : { consultantNo: 1001, clientNo: 2, expenseAccount: "3100" }) });
+  }
+  // Freistellungsbescheinigungen (§ 48b EStG) – Lux Elektrotechnik bewusst ohne, um den Hinweis zu zeigen
+  for (const c of [schneider, kaya, akustik, hoffmann, brandt, meyer]) {
+    await db.insert(schema.taxExemptionCertificates).values({ organizationId: c.org.id, certificateNo: `DEMO-48b-${c.org.slug.slice(0, 8).toUpperCase()}`, taxOffice: "Finanzamt Demo", validFrom: "2025-01-01", validUntil: "2027-12-31" });
+  }
+
   // ------------------------------------------------------------------ Projekt 3: Einzelauftrag Trockenbau
   console.log("Seed: Projekt 3 – Einzelauftrag Trockenbau …");
   const p3 = await createProject(anna, { name: "Büroumbau Kaiserswerther Straße", projectKind: "umbau", propertyType: "buerogebaeude", street: "Kaiserswerther Str. 115", postalCode: "40474", city: "Düsseldorf", units: 1, description: "Umbau von 2 Büroetagen (ca. 1.150 m²) zu Open-Space-Flächen mit Besprechungsräumen.", budgetCents: 8000000, startDate: "2026-03-02", endDate: "2026-05-29", isDemo: true });

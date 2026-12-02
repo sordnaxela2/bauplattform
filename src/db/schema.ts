@@ -836,3 +836,75 @@ export const numberSequences = pgTable("number_sequences", {
   key: text("key").notNull(), // "invoice:2026", "tender", "contract"
   lastValue: integer("last_value").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.organizationId, t.key] })]);
+
+// ---------------------------------------------------------------- Buchhaltung, Exporte & Steuern
+/**
+ * Buchhaltungs-Einstellungen je Organisation (DATEV-Export).
+ * Kontenvorschläge sind Voreinstellungen und müssen mit der Steuerberatung abgestimmt werden.
+ */
+export const accountingSettings = pgTable("accounting_settings", {
+  organizationId: uuid("organization_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+  consultantNo: integer("consultant_no"), // DATEV Beraternummer
+  clientNo: integer("client_no"), // DATEV Mandantennummer
+  fiscalYearStartMonth: integer("fiscal_year_start_month").notNull().default(1),
+  accountLength: integer("account_length").notNull().default(4),
+  chartOfAccounts: text("chart_of_accounts").notNull().default("SKR03"), // SKR03 | SKR04
+  /** Aufwandskonto für Eingangsrechnungen (z. B. Fremdleistungen bzw. Herstellungskosten). */
+  expenseAccount: text("expense_account").notNull().default("3100"),
+  /** Erlöskonto für Ausgangsrechnungen. */
+  revenueAccount: text("revenue_account").notNull().default("8400"),
+  /** Bauträger mit steuerfreien Verkäufen (§ 4 Nr. 9a UStG) haben oft keinen Vorsteuerabzug. */
+  inputVatDeductible: boolean("input_vat_deductible").notNull().default(true),
+  buInputVat: text("bu_input_vat").notNull().default("9"),
+  buInput13b: text("bu_input_13b").notNull().default("94"),
+  buOutputVat: text("bu_output_vat").notNull().default("3"),
+  buOutput13b: text("bu_output_13b").notNull().default("46"),
+  firstCreditorNo: integer("first_creditor_no").notNull().default(70000),
+  firstDebtorNo: integer("first_debtor_no").notNull().default(10000),
+  /** Kostenstellen je Projekt (KOST1), Schlüssel = projectId. */
+  projectCostCenters: jsonb("project_cost_centers").notNull().default({}),
+  /** Leitweg-ID/Käuferreferenz (BT-10) für eingehende E-Rechnungen an diese Organisation. */
+  buyerReference: text("buyer_reference"),
+  /** Rechnungskontakt (Pflicht in XRechnung: Name, Telefon, E-Mail). */
+  invoiceContactName: text("invoice_contact_name"),
+  invoiceContactPhone: text("invoice_contact_phone"),
+  invoiceContactEmail: text("invoice_contact_email"),
+  updatedAt: updatedAt(),
+});
+
+/** Kreditoren-/Debitorennummern der Geschäftspartner, stabil über alle Exporte. */
+export const partnerAccounts = pgTable("partner_accounts", {
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  partnerOrgId: uuid("partner_org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // creditor | debtor
+  accountNo: integer("account_no").notNull(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.organizationId, t.partnerOrgId, t.kind] }), uniqueIndex("partner_account_no_uq").on(t.organizationId, t.accountNo)]);
+
+/** Protokoll erzeugter Exportdateien (GoBD: nachvollziehbar, mit Prüfsumme). */
+export const exportRuns = pgTable("export_runs", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // datev | sepa | xrechnung
+  periodFrom: date("period_from"),
+  periodTo: date("period_to"),
+  fileName: text("file_name").notNull(),
+  sha256: text("sha256").notNull(),
+  recordCount: integer("record_count").notNull().default(0),
+  totalCents: cents("total_cents").notNull().default(0),
+  invoiceIds: jsonb("invoice_ids").notNull().default([]),
+  createdById: uuid("created_by_id").references(() => users.id),
+  createdAt: createdAt(),
+}, (t) => [index("export_runs_org_idx").on(t.organizationId, t.kind)]);
+
+/** Freistellungsbescheinigungen nach § 48b EStG (Bauabzugsteuer). */
+export const taxExemptionCertificates = pgTable("tax_exemption_certificates", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  certificateNo: text("certificate_no").notNull(),
+  taxOffice: text("tax_office").notNull(),
+  validFrom: date("valid_from").notNull(),
+  validUntil: date("valid_until").notNull(),
+  createdById: uuid("created_by_id").references(() => users.id),
+  createdAt: createdAt(),
+}, (t) => [index("tax_exemption_org_idx").on(t.organizationId)]);

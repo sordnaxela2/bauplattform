@@ -37,8 +37,12 @@ Stand: 02.12.2026. Legende: ✅ fertig und getestet · 🟡 teilweise · ⛔ in 
 | Gebündelte GU-Paketvergabe | ⛔ |
 | KI-Auswertung von Plänen | ⛔ |
 | GAEB DA XML | ⛔ |
-| E-Rechnung (XRechnung/ZUGFeRD) | ⛔ |
-| SEPA-Export / Bankanbindung | ⛔ |
+| E-Rechnung XRechnung 3.0 (UBL) erzeugen, validiert mit KoSIT-Schematron | ✅ `/api/rechnungen/[id]/xrechnung` |
+| E-Rechnung ZUGFeRD erzeugen, externe E-Rechnungen empfangen | ⛔ |
+| DATEV-Buchungsstapel (EXTF 700) Eingang/Ausgang, Kostenstellen, Exportprotokoll | ✅ `/app/buchhaltung` (Format noch mit Kanzlei testen) |
+| SEPA-Überweisungsdatei (pain.001.001.09) | ✅ `/app/zahlungen` |
+| Bankanbindung (EBICS/FinTS), Zahlungsabgleich CAMT | ⛔ |
+| Bauabzugsteuer: Freistellungsbescheinigung § 48b, Prüfung je Rechnung, SEPA-Sperre | ✅ (Einbehalt/Anmeldung ⛔) |
 | Mittelabrufe und Finanzierungen anlegen | 🟡 Tabellen und Anzeige vorhanden, Anlage ⛔ |
 | Mitglieder einladen, Rollen ändern | ⛔ |
 | Bewertungen | ⛔ |

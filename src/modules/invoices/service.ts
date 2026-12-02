@@ -7,6 +7,7 @@ import { normalizeQty } from "@/lib/money";
 import { nextNumber } from "@/lib/sequences";
 import { sha256, stableStringify } from "@/lib/hash";
 import { calculateInvoice, type InvoiceLineInput } from "./calc";
+import { withholdingForInvoice } from "@/modules/exports/service";
 
 const LOCKED: (typeof schema.invoiceStatus.enumValues)[number][] = ["submitted", "technically_approved", "commercially_approved", "payment_released", "partially_paid", "paid", "rejected", "cancelled"];
 const COUNTING: (typeof schema.invoiceStatus.enumValues)[number][] = ["submitted", "technically_approved", "commercially_approved", "payment_released", "partially_paid", "paid"];
@@ -122,6 +123,9 @@ export async function invoiceChecks(invoiceId: string) {
   const dups = dup.filter((d) => d.id !== inv.id);
   checks.push(dups.length ? { level: "warning", message: `Mögliches Duplikat: gleiche kumulierte Summe wie Rechnung ${dups[0].number}.` } : { level: "ok", message: "Kein Duplikat gefunden." });
   if (inv.periodNetCents <= 0) checks.push({ level: "warning", message: "Rechnungsbetrag ist null oder negativ." });
+  // Bauabzugsteuer (§ 48 EStG): Freistellungsbescheinigung des Leistenden
+  const wh = await withholdingForInvoice(invoiceId);
+  if (wh) checks.push(wh);
   return checks;
 }
 
