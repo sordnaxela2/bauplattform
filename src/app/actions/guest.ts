@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { AppError, invalid } from "@/lib/errors";
 import { createSession, getSession } from "@/lib/session";
@@ -12,9 +12,9 @@ import { audit } from "@/lib/audit";
 import { slugify } from "@/lib/utils";
 import { centroidForPostalCode } from "@/db/catalog";
 import { rateLimit, isLimited, clearLimit } from "@/lib/rateLimit";
-import { suggestTrades } from "@/modules/ai/provider";
+import { draftJobFromText } from "@/modules/ai/jobDraft";
 import {
-  claimGuestDraft, createGuestDraft, findGuestDraft, guestIssues, removeGuestFile, restartGuestDraft, saveGuestDraft, storeGuestFile,
+  applyAiDraft, claimGuestDraft, createGuestDraft, findGuestDraft, guestIssues, removeGuestFile, restartGuestDraft, saveGuestDraft, storeGuestFile,
   type GuestData,
 } from "@/modules/guest/service";
 import type { ActionResult } from "./_util";
@@ -78,17 +78,16 @@ export async function guestRestartAction() {
   return guarded(async () => { const t = await guestToken(); if (t && (await findGuestDraft(t))?.status === "open") await restartGuestDraft(t); return true; });
 }
 
-export async function guestSuggestAction(text: string) {
+/** „Mit KI beschreiben“: Freitext → strukturierter Entwurf. Alles wird als KI-Vorschlag markiert und muss bestätigt werden. */
+export async function guestAiDraftAction(text: string) {
   return guarded(async () => {
-    if (text.trim().length < 10) throw invalid("Bitte beschreiben Sie Ihr Vorhaben in mindestens einem Satz.");
+    if (text.trim().length < 15) throw invalid("Bitte beschreiben Sie Ihr Vorhaben in ein, zwei Sätzen.");
     if (!rateLimit(`guest:ai:${await clientIp()}`, 10, 10 * 60_000)) throw invalid("Zu viele Anfragen. Bitte wählen Sie die Leistung direkt aus.");
     const token = await ensureGuest("ki");
     const g = (await findGuestDraft(token))!;
-    await saveGuestDraft(token, { aiPrompt: text });
-    const trades = await db.select({ id: schema.trades.id, key: schema.trades.key, name: schema.trades.name, keywords: schema.trades.keywords }).from(schema.trades).where(eq(schema.trades.active, true)).orderBy(asc(schema.trades.sortOrder));
-    const usable = trades.filter((t) => !t.key.startsWith("_"));
-    const s = await suggestTrades({ guestDraftId: g.id }, text, usable);
-    return { provider: s.provider, hints: s.hints, reasons: s.reasons, trades: s.tradeKeys.map((k) => usable.find((t) => t.key === k)).filter(Boolean).map((t) => ({ id: t!.id, key: t!.key, name: t!.name })) };
+    const s = await draftJobFromText({ guestDraftId: g.id }, text);
+    const r = await applyAiDraft(token, s, text);
+    return { provider: s.provider, hints: s.hints, trades: r.tradeIds.length, filled: r.filled, pending: r.pending };
   });
 }
 

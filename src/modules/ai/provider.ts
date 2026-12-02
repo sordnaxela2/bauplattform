@@ -16,17 +16,18 @@ import { invalid } from "@/lib/errors";
 export const aiConfigured = () => !!process.env.ANTHROPIC_API_KEY;
 export const AI_PROVIDER_LABEL = () => (aiConfigured() ? "KI-Vorschlag" : "Regelbasierter Vorschlag (Testmodus, keine KI angebunden)");
 
-async function callAnthropic(system: string, user: string): Promise<string> {
+async function callAnthropic(system: string, user: string, maxTokens = 1200): Promise<string> {
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": process.env.ANTHROPIC_API_KEY!, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: process.env.AI_MODEL || "claude-sonnet-5-5", max_tokens: 1200, system, messages: [{ role: "user", content: user }] }),
+    body: JSON.stringify({ model: process.env.AI_MODEL || "claude-sonnet-5-5", max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) throw new Error(`KI-Anbieter antwortete mit ${res.status}`);
   const j = (await res.json()) as { content?: { type: string; text?: string }[] };
   return (j.content ?? []).filter((c) => c.type === "text").map((c) => c.text).join("");
 }
+export const callModel = (system: string, user: string, maxTokens?: number) => callAnthropic(system, user, maxTokens);
 const extractJson = (s: string) => { const m = s.match(/\{[\s\S]*\}/); if (!m) throw new Error("Keine JSON-Antwort"); return JSON.parse(m[0]); };
 
 /** Wer die KI nutzt: angemeldeter Actor oder Gast (Auftrag vor Registrierung). */
@@ -37,6 +38,9 @@ async function log(caller: AiCaller, feature: string, provider: string, input: u
   const who = isGuest(caller) ? { guestDraftId: caller.guestDraftId } : { organizationId: caller.orgId, userId: caller.userId };
   await db.insert(schema.aiRequests).values({ ...who, feature, provider, model: provider === "anthropic" ? process.env.AI_MODEL || "claude-sonnet-5-5" : null, input: input as object, output: (output ?? null) as object | null, valid, error: error ?? null });
 }
+
+export const extractJsonObject = (s: string) => extractJson(s);
+export const logAi = (...a: Parameters<typeof log>) => log(...a);
 
 // ------------------------------------------------------------------ Gewerke aus Freitext vorschlagen
 type TradeRef = { key: string; name: string; keywords: string[] };

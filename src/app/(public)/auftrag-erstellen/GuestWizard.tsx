@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, FileText, ImageIcon, Lock, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import {
   guestCheckAction, guestClaimAsUserAction, guestLoginAction, guestRegisterAction, guestRemoveFileAction, guestRestartAction, guestSaveAction,
-  guestSuggestAction, guestUploadAction,
+  guestAiDraftAction, guestUploadAction,
 } from "@/app/actions/guest";
 import { visibleQuestions, questionnaireCompleteness, validateAnswers, pruneAnswers, UNKNOWN, type Question } from "@/modules/questionnaire/engine";
 import type { GuestData } from "@/modules/guest/service";
@@ -28,6 +28,10 @@ type Props = {
 type U = <K extends keyof GuestData>(k: K, v: GuestData[K]) => void;
 
 /** Gleiche Regel wie serverseitig: keine Kontaktdaten in der öffentlichen Beschreibung. */
+function aiOpenCount(d: GuestData) {
+  return Object.values(d.sources ?? {}).reduce((n, m) => n + Object.values(m).filter((v) => v === "ai_suggested").length, 0);
+}
+
 function looksLikeContact(t: string) {
   if (/[\w.+-]+@[\w-]+\.[\w.-]+/.test(t)) return true;
   const d = t.replace(/[\s/()+.-]/g, " ").match(/\d[\d ]{8,}\d/g) ?? [];
@@ -82,6 +86,7 @@ export function GuestWizard(p: Props) {
   const canLeave = (): string | null => {
     if (step === "leistung" && !data.tradeIds?.length) return "Bitte wählen Sie mindestens eine Leistung.";
     if (step === "fragen") {
+      if (aiOpenCount(data)) return "Bitte bestätigen Sie die KI-Vorschläge (Schaltfläche oben) oder ändern Sie die markierten Werte.";
       for (const qn of p.questionnaires) {
         const issues = validateAnswers(qn.questions, pruneAnswers(qn.questions, data.answers?.[qn.tradeId] ?? {}));
         if (issues.length) { const q = qn.questions.find((x) => x.key === issues[0].key); return `${qn.tradeName}: „${q?.label ?? issues[0].key}“ – ${issues[0].message}`; }
@@ -102,7 +107,13 @@ export function GuestWizard(p: Props) {
     }
     return null;
   };
-  const next = () => { const e = canLeave(); if (e) { setStepErr(e); return; } void go(STEPS[idx + 1].key); };
+  const next = () => {
+    const e = canLeave(); if (e) { setStepErr(e); return; }
+    // Weiter bestätigt die von der KI vorgeschlagenen Angaben dieses Schritts (Hinweis wird im Schritt angezeigt)
+    if (data.aiPending?.includes(step)) update("aiPending", data.aiPending.filter((x) => x !== step));
+    void go(STEPS[idx + 1].key);
+  };
+  const aiHere = step !== "fragen" && data.aiPending?.includes(step);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 md:py-12">
@@ -132,6 +143,7 @@ export function GuestWizard(p: Props) {
       )}
 
       <div className="rounded-xl border border-border bg-surface p-5 md:p-8">
+        {aiHere && <div className="mb-5"><Alert tone="info" title="Von der KI vorgeschlagen">Diese Angaben stammen aus Ihrer Beschreibung. Bitte prüfen und bei Bedarf ändern. Mit „Weiter“ bestätigen Sie sie.</Alert></div>}
         {step === "leistung" && <StepTrade p={p} data={data} update={update} onTrades={tradesChanged} />}
         {step === "fragen" && <StepQuestions p={p} data={data} update={update} onBack={() => go("leistung")} />}
         {step === "beschreibung" && <StepDescription p={p} data={data} update={update} />}
@@ -169,7 +181,7 @@ const H = ({ title, sub }: { title: string; sub?: React.ReactNode }) => <div cla
 function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; update: U; onTrades: (ids: string[]) => Promise<void> }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<string | null>(null);
-  const [ai, setAi] = useState(p.openAi || (!!data.aiPrompt && !data.tradeIds?.length));
+  const [ai, setAi] = useState(p.openAi && !data.tradeIds?.length);
   const selected = data.tradeIds ?? [];
   const toggle = (id: string) => {
     const nextIds = selected.includes(id) ? selected.filter((x) => x !== id) : selected.length >= 5 ? selected : [...selected, id];
@@ -182,7 +194,12 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
   }, [q, p.trades]);
   return (
     <div>
-      <H title="Welche Leistung brauchen Sie?" sub="Suchen Sie nach der Arbeit oder wählen Sie eine Kategorie. Sie können bis zu 5 Leistungen kombinieren." />
+      <H title="Welche Leistung brauchen Sie?" sub="Suchen Sie nach der Arbeit, wählen Sie eine Kategorie oder beschreiben Sie Ihr Vorhaben einfach in eigenen Worten." />
+      <div className="mb-6 flex gap-1 rounded-lg bg-subtle p-1 text-sm" role="tablist">
+        <button type="button" role="tab" aria-selected={!ai} onClick={() => setAi(false)} className={cn("flex-1 rounded-md px-3 py-2", !ai ? "bg-surface font-medium shadow-sm" : "text-ink-2")}>Leistung auswählen</button>
+        <button type="button" role="tab" aria-selected={ai} onClick={() => setAi(true)} className={cn("flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-2", ai ? "bg-surface font-medium shadow-sm" : "text-ink-2")}><Sparkles className="h-4 w-4" /> Mit KI beschreiben</button>
+      </div>
+      {ai ? <AiDraft p={p} data={data} /> : <>
       {selected.length > 0 && (
         <div className="mb-5 flex flex-wrap gap-2" aria-label="Ausgewählte Leistungen">
           {selected.map((id) => { const t = p.trades.find((x) => x.id === id); return t && (
@@ -220,53 +237,32 @@ function StepTrade({ p, data, update, onTrades }: { p: Props; data: GuestData; u
         </div>
       )}
 
-      <div className="mt-7 rounded-lg border border-dashed border-border-strong p-4">
-        {!ai ? (
-          <button type="button" onClick={() => setAi(true)} className="flex items-center gap-2 text-sm font-medium text-brand"><Sparkles className="h-4 w-4" /> Nicht sicher? Vorhaben beschreiben und Leistungen vorschlagen lassen</button>
-        ) : <AiSuggest p={p} data={data} update={update} selected={selected} onAccept={(ids) => onTrades(Array.from(new Set([...selected, ...ids])).slice(0, 5))} />}
-      </div>
+      </>}
     </div>
   );
 }
 
-function AiSuggest({ p, data, update, selected, onAccept }: { p: Props; data: GuestData; update: U; selected: string[]; onAccept: (ids: string[]) => Promise<void> }) {
+function AiDraft({ p, data }: { p: Props; data: GuestData }) {
   const [text, setText] = useState(data.aiPrompt ?? "");
-  const [res, setRes] = useState<{ trades: { id: string; name: string; key: string }[]; reasons: Record<string, string>; hints: string[]; provider: string } | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [pick, setPick] = useState<string[]>([]);
   const [pending, start] = useTransition();
   return (
     <div>
-      <Field label="Was haben Sie vor?" hint="Zum Beispiel: „Im Bad sollen neue Fliesen verlegt und die Decke abgehängt werden, ca. 8 m².“">
-        <Textarea value={text} onChange={(e) => setText(e.target.value)} onBlur={() => update("aiPrompt", text)} rows={3} />
+      <Field label="Beschreiben Sie Ihr Vorhaben in eigenen Worten" hint="Zum Beispiel: „Im Dachgeschoss unseres Einfamilienhauses in 50667 Köln sollen zwei Trennwände, zusammen ca. 9 m lang, Raumhöhe 2,5 m, eingezogen werden. Am liebsten nächsten Monat.“">
+        <Textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={4000} aria-label="Vorhaben beschreiben" />
       </Field>
-      <div className="mt-2 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" size="sm" disabled={pending} onClick={() => start(async () => {
-          setErr(null); const r = await guestSuggestAction(text);
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Button disabled={pending || text.trim().length < 15} onClick={() => start(async () => {
+          setErr(null);
+          const r = await guestAiDraftAction(text);
           if (!r.ok) { setErr(r.error); return; }
-          setRes(r.data!); setPick(r.data!.trades.map((t) => t.id).filter((id) => !selected.includes(id)));
-        })}><Sparkles className="h-4 w-4" /> {pending ? "Analysiere …" : "Leistungen vorschlagen"}</Button>
-        <span className="text-xs text-ink-3">{p.aiReal ? "KI-Vorschlag, bitte prüfen." : "Regelbasierter Vorschlag (Testbetrieb ohne KI-Anbieter), bitte prüfen."}</span>
+          if (!r.data!.trades) { setErr("Dazu haben wir keine passende Leistung erkannt. Bitte wählen Sie die Leistung direkt aus."); return; }
+          window.location.assign("/auftrag-erstellen");
+        })}><Sparkles className="h-4 w-4" /> {pending ? "Entwurf wird erstellt …" : "Entwurf mit KI erstellen"}</Button>
+        <span className="text-xs text-ink-3">{p.aiReal ? "Die KI füllt Leistung, Details, Termin und Ort vor. Sie prüfen alles, bevor etwas abgeschickt wird." : "Testbetrieb ohne KI-Anbieter: regelbasierte Erkennung von Leistungen, Maßen, PLZ und Termin. Sie prüfen alles vor dem Abschicken."}</span>
       </div>
-      {err && <p className="mt-2 text-sm text-bad">{err}</p>}
-      {res && (
-        <div className="mt-4">
-          {!res.trades.length && <p className="text-sm text-ink-2">Dazu haben wir keine passende Leistung erkannt. Bitte wählen Sie oben eine Kategorie.</p>}
-          {res.trades.length > 0 && <>
-            <p className="mb-2 text-sm font-medium">Vorschlag <Badge tone="info">KI-Vorschlag</Badge></p>
-            <div className="space-y-2">
-              {res.trades.map((t) => (
-                <label key={t.id} className="flex items-start gap-2 rounded-md border border-border p-2.5 text-sm">
-                  <input type="checkbox" className="mt-0.5" checked={pick.includes(t.id) || selected.includes(t.id)} disabled={selected.includes(t.id)} onChange={() => setPick(pick.includes(t.id) ? pick.filter((x) => x !== t.id) : [...pick, t.id])} />
-                  <span><b>{t.name}</b>{res.reasons[t.key] && <span className="block text-xs text-ink-2">{res.reasons[t.key]}</span>}</span>
-                </label>
-              ))}
-            </div>
-            <Button size="sm" className="mt-3" disabled={!pick.length} onClick={() => { void onAccept(pick); setPick([]); }}>Auswahl übernehmen</Button>
-          </>}
-          {res.hints.map((h) => <p key={h} className="mt-2 text-xs text-ink-2">{h}</p>)}
-        </div>
-      )}
+      <p className="mt-2 text-xs text-ink-3">Bitte keine Namen, E-Mail-Adressen oder Telefonnummern eingeben. Fotos fügen Sie im Schritt „Beschreibung“ hinzu; eine automatische Bildauswertung ist noch nicht verfügbar.</p>
+      {err && <p role="alert" className="mt-2 text-sm text-bad">{err}</p>}
     </div>
   );
 }
@@ -296,6 +292,15 @@ function StepQuestions({ p, data, update, onBack }: { p: Props; data: GuestData;
             <button key={x.tradeId} type="button" onClick={() => setActive(x.tradeId)} className={cn("rounded-md border px-3 py-1.5 text-sm", x.tradeId === qn.tradeId ? "border-brand bg-brand-soft text-brand" : "border-border")}>{x.tradeName} <span className="text-xs text-ink-3">{c.pct} %</span></button>
           ); })}
         </div>
+      )}
+      {aiOpenCount(data) > 0 && (
+        <div className="mb-4"><Alert tone="info" title={`${aiOpenCount(data)} Angabe(n) von der KI vorgeschlagen`}>
+          Die mit „KI-Vorschlag“ markierten Werte stammen aus Ihrer Beschreibung. Bitte prüfen Sie sie. Geänderte Werte gelten automatisch als bestätigt.
+          <div className="mt-2"><Button size="sm" variant="secondary" onClick={() => {
+            update("sources", Object.fromEntries(Object.entries(data.sources ?? {}).map(([tid, m]) => [tid, Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v === "ai_suggested" ? "confirmed" : v]))])));
+            update("aiPending", (data.aiPending ?? []).filter((x) => x !== "fragen"));
+          }}><Check className="h-4 w-4" /> Alle Vorschläge geprüft und bestätigt</Button></div>
+        </Alert></div>
       )}
       <p className="mb-4 text-sm text-ink-2">{comp.answered} von {comp.total} Fragen beantwortet</p>
       <div className="space-y-4">

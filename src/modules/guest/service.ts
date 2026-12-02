@@ -48,6 +48,8 @@ export type GuestData = {
   timing?: { when?: string; startDate?: string; endDate?: string };
   place?: { postalCode?: string; city?: string; street?: string; propertyType?: string; projectKind?: string };
   files?: GuestFile[];
+  /** Schritte mit KI-Vorschlägen, die der Nutzer noch nicht bestätigt hat. */
+  aiPending?: string[];
 };
 
 const expires = () => new Date(Date.now() + GUEST_TTL_DAYS * 86400_000);
@@ -72,7 +74,7 @@ async function requireOpen(token: string | undefined | null) {
   return g;
 }
 
-const ALLOWED_KEYS: (keyof GuestData)[] = ["tradeIds", "answers", "sources", "aiPrompt", "job", "timing", "place"];
+const ALLOWED_KEYS: (keyof GuestData)[] = ["tradeIds", "answers", "sources", "aiPrompt", "job", "timing", "place", "aiPending"];
 
 /** Autosave. Übernimmt nur bekannte Abschnitte; Antworten werden auf die gewählten Gewerke beschränkt. */
 export async function saveGuestDraft(token: string, patch: Partial<GuestData>, step?: string) {
@@ -86,6 +88,7 @@ export async function saveGuestDraft(token: string, patch: Partial<GuestData>, s
   }
   if (clean.job) clean.job = { title: clean.job.title?.slice(0, 140), description: clean.job.description?.slice(0, 5000) };
   if (clean.aiPrompt) clean.aiPrompt = clean.aiPrompt.slice(0, 4000);
+  if (clean.aiPending) clean.aiPending = clean.aiPending.filter((x) => (GUEST_STEPS as readonly string[]).includes(x));
   if (clean.place?.postalCode && !/^\d{0,5}$/.test(clean.place.postalCode)) throw invalid("Bitte eine fünfstellige Postleitzahl angeben.");
   const data = { ...(g.data as GuestData), ...clean };
   if (JSON.stringify(data).length > 200_000) throw invalid("Der Entwurf ist zu groß.");
@@ -137,10 +140,49 @@ export function containsContactData(text: string) {
 }
 
 export type GuestIssue = { step: GuestStep; message: string };
+const STEP_LABELS: Record<GuestStep, string> = { leistung: "Leistung", fragen: "Details", beschreibung: "Beschreibung", termin: "Termin", ort: "Ort", konto: "Abschicken" };
+
+/**
+ * Übernimmt einen KI-Entwurf in den Gastentwurf. Vorhandene Eingaben des Nutzers werden nie überschrieben.
+ * Alle übernommenen Werte sind als KI-Vorschlag markiert und müssen bestätigt werden.
+ */
+export async function applyAiDraft(token: string, s: { tradeIds: string[]; answers: Record<string, Answers>; title?: string; description?: string; timing?: string; postalCode?: string; city?: string; propertyType?: string; projectKind?: string }, prompt: string) {
+  const g = await requireOpen(token);
+  const d = g.data as GuestData;
+  const tradeIds = Array.from(new Set([...(d.tradeIds ?? []), ...s.tradeIds])).slice(0, 5);
+  const answers = { ...(d.answers ?? {}) };
+  const sources = { ...(d.sources ?? {}) };
+  let filled = 0;
+  for (const [tid, a] of Object.entries(s.answers)) {
+    if (!tradeIds.includes(tid)) continue;
+    const cur = { ...(answers[tid] ?? {}) }, src = { ...(sources[tid] ?? {}) };
+    for (const [k, v] of Object.entries(a)) if (cur[k] === undefined) { cur[k] = v; src[k] = "ai_suggested"; filled++; }
+    answers[tid] = cur; sources[tid] = src;
+  }
+  const pending = new Set(d.aiPending ?? []);
+  const job = { ...(d.job ?? {}) };
+  if (!job.description && s.description) { job.description = s.description; job.title = job.title || s.title; pending.add("beschreibung"); }
+  const timing = { ...(d.timing ?? {}) };
+  if (!timing.when && s.timing && s.timing !== "date") { timing.when = s.timing; pending.add("termin"); }
+  const place = { ...(d.place ?? {}) };
+  const before = JSON.stringify(place);
+  if (!place.postalCode && s.postalCode) place.postalCode = s.postalCode;
+  if (!place.city && s.city) place.city = s.city;
+  if (!place.propertyType && s.propertyType) place.propertyType = s.propertyType;
+  if (!place.projectKind && s.projectKind) place.projectKind = s.projectKind;
+  if (JSON.stringify(place) !== before) pending.add("ort");
+  if (filled) pending.add("fragen");
+  const data: GuestData = { ...d, tradeIds, answers, sources, job, timing, place, aiPrompt: prompt.slice(0, 4000), aiPending: [...pending] };
+  await db.update(schema.guestDrafts).set({ data, step: tradeIds.length ? "fragen" : "leistung", updatedAt: new Date(), expiresAt: expires() }).where(eq(schema.guestDrafts.id, g.id));
+  return { tradeIds, filled, pending: [...pending] };
+}
 
 export async function guestIssues(data: GuestData): Promise<GuestIssue[]> {
   const issues: GuestIssue[] = [];
   if (!data.tradeIds?.length) issues.push({ step: "leistung", message: "Bitte wählen Sie mindestens eine Leistung." });
+  const aiOpen = Object.values(data.sources ?? {}).reduce((n, m) => n + Object.values(m).filter((v) => v === "ai_suggested").length, 0);
+  if (aiOpen) issues.push({ step: "fragen", message: `Bitte prüfen und bestätigen Sie ${aiOpen === 1 ? "den KI-Vorschlag" : `die ${aiOpen} KI-Vorschläge`} bei den Details.` });
+  for (const st of data.aiPending ?? []) if (st !== "fragen") issues.push({ step: st as GuestStep, message: `Bitte prüfen Sie die von der KI vorgeschlagenen Angaben im Schritt „${STEP_LABELS[st as GuestStep] ?? st}“.` });
   for (const tid of data.tradeIds ?? []) {
     const qn = await loadQuestionnaire(tid);
     const v = validateAnswers(qn.questions, pruneAnswers(qn.questions, data.answers?.[tid] ?? {}));
