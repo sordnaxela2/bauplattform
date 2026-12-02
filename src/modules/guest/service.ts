@@ -50,6 +50,8 @@ export type GuestData = {
   files?: GuestFile[];
   /** Schritte mit KI-Vorschlägen, die der Nutzer noch nicht bestätigt hat. */
   aiPending?: string[];
+  /** Direktanfrage aus einem Betriebsprofil: nur dieser Betrieb wird eingeladen. Wird nur serverseitig gesetzt. */
+  direct?: { orgId: string; name: string };
 };
 
 const expires = () => new Date(Date.now() + GUEST_TTL_DAYS * 86400_000);
@@ -95,6 +97,16 @@ export async function saveGuestDraft(token: string, patch: Partial<GuestData>, s
   const nextStep = step && (GUEST_STEPS as readonly string[]).includes(step) ? step : g.step;
   await db.update(schema.guestDrafts).set({ data, step: nextStep, updatedAt: new Date(), expiresAt: expires() }).where(eq(schema.guestDrafts.id, g.id));
   return data;
+}
+
+/** Direktanfrage an einen Betrieb setzen (nur über den Einstiegslink aus dem Betriebsprofil, nie aus Formulardaten). */
+export async function setGuestDirect(token: string, slug: string) {
+  const g = await requireOpen(token);
+  const o = await db.query.organizations.findFirst({ where: eq(schema.organizations.slug, slug) });
+  if (!o || (o.kind !== "contractor" && o.kind !== "both")) return null;
+  const data: GuestData = { ...(g.data as GuestData), direct: { orgId: o.id, name: o.name } };
+  await db.update(schema.guestDrafts).set({ data, updatedAt: new Date() }).where(eq(schema.guestDrafts.id, g.id));
+  return data.direct;
 }
 
 export async function restartGuestDraft(token: string) {
@@ -230,7 +242,7 @@ export async function guestToDraftData(gd: GuestData, opts: { termsConfirmed: bo
     visibility: { showExactAddress: false, showClientName: false, showBudget: false },
     // Standardbedingungen; bei Gästen im letzten Schritt angezeigt und bestätigt
     terms: { contractType: "unit_price", materialIncluded: true, contractBasis: "BGB-Werkvertrag; bei Gewerbekunden VOB/B auf Wunsch", paymentTermsDays: 14, progressPayments: false, confirmed: opts.termsConfirmed },
-    publication: { mode: "public", inviteRecommended: true },
+    publication: gd.direct ? { mode: "invited", inviteRecommended: false, directOrgIds: [gd.direct.orgId] } : { mode: "public", inviteRecommended: true },
   };
 }
 

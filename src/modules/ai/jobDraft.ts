@@ -7,7 +7,7 @@ import { rateLimit } from "@/lib/rateLimit";
 import { loadQuestionnaire } from "@/modules/questionnaire/repo";
 import { sanitizeAiAnswers } from "@/modules/questionnaire/sanitize";
 import type { Answers } from "@/modules/questionnaire/engine";
-import { mockExtract, stripContactData } from "./extract";
+import { KIND_KEYS, PROPERTY_KEYS, TIMING_KEYS, mockExtract, parseOwnAiResult, stripContactData } from "./extract";
 import { aiConfigured, callModel, extractJsonObject, logAi, mockSuggestTrades, suggestTrades, type AiCaller } from "./provider";
 
 /**
@@ -31,9 +31,6 @@ export type JobDraftSuggestion = {
   hints: string[];
 };
 
-const TIMING_KEYS = ["asap", "1-3m", "3m+", "date", "flexible"];
-const PROPERTY_KEYS = ["einfamilienhaus", "mehrfamilienhaus", "eigentumswohnung", "buerogebaeude", "gewerbe", "hotel", "logistik", "industrie", "einzelhandel", "oeffentlich", "sonstige"];
-const KIND_KEYS = ["neubau", "sanierung", "kernsanierung", "modernisierung", "umbau", "erweiterung", "instandhaltung", "energetisch", "einzelgewerk", "gesamtprojekt", "sonstiges"];
 
 const AnswerSchema = z.object({
   title: z.string().max(140).nullable().optional(),
@@ -105,6 +102,22 @@ export async function draftJobFromText(caller: AiCaller, text: string): Promise<
     const answers = Object.fromEntries(qns.map((q) => [q.tradeId, sanitizeAiAnswers(q.questions, m.answers[q.tradeId] ?? {})]));
     return { provider: "mock", tradeIds, answers, title: firstSentence, description, timing: m.timing, postalCode: m.postalCode, propertyType: m.propertyType, projectKind: s.projectKind ?? undefined, hints: ["Der KI-Dienst war nicht erreichbar. Es wird ein regelbasierter Vorschlag angezeigt.", ...s.hints] };
   }
+}
+
+/**
+ * Ergebnis aus dem eigenen ChatGPT/Claude des Nutzers übernehmen (eingefügter Text, nicht vertrauenswürdig).
+ * Nur bekannte Leistungen und Werte; Antworten auf den Fragenkatalog werden regelbasiert aus der Beschreibung
+ * gelesen und wie jeder KI-Vorschlag bereinigt und als „ai_suggested“ markiert.
+ */
+export async function draftFromOwnAi(raw: string): Promise<JobDraftSuggestion | null> {
+  const all = await db.select({ id: schema.trades.id, key: schema.trades.key }).from(schema.trades).where(eq(schema.trades.active, true));
+  const r = parseOwnAiResult(raw, all.filter((t) => !t.key.startsWith("_")));
+  if (!r) return null;
+  const qns = [];
+  for (const id of r.tradeIds) qns.push({ tradeId: id, ...(await loadQuestionnaire(id)) });
+  const m = mockExtract(r.description ?? "", qns);
+  const answers = Object.fromEntries(qns.map((q) => [q.tradeId, sanitizeAiAnswers(q.questions, m.answers[q.tradeId] ?? {})]));
+  return { provider: "mock", tradeIds: r.tradeIds, answers, title: r.title, description: r.description, timing: r.timing, postalCode: r.postalCode, city: r.city, propertyType: r.propertyType, projectKind: r.projectKind, hints: [] };
 }
 
 function isRateLimited(caller: AiCaller) {

@@ -117,3 +117,26 @@ test("Gastentwurf ist ohne Cookie nicht erreichbar", async ({ browser }) => {
   await expect(page.getByRole("button", { name: /entfernen$/ })).toHaveCount(0);
   await ctx.close();
 });
+
+test("Ergebnis aus eigenem ChatGPT/Claude einfügen und Direktanfrage aus dem Betriebsprofil", async ({ page }) => {
+  await page.context().clearCookies();
+  // Direktanfrage: Profil → Assistent mit Hinweis
+  await page.goto("/unternehmen/trockenbau-schneider");
+  await page.getByRole("link", { name: "Diesen Betrieb direkt anfragen" }).click();
+  await expect(page.getByText(/^Direktanfrage an /)).toBeVisible();
+  // Eigenes KI-Ergebnis einfügen
+  await page.getByRole("tab", { name: /Mit KI beschreiben/ }).click();
+  await page.getByRole("button", { name: /eigenen ChatGPT oder Claude/ }).click();
+  await page.getByLabel("Ergebnis des KI-Assistenten").fill('BAUPLATTFORM-AUFTRAG\n{"leistungen":["trockenbau"],"plz":"50667","ort":"Köln","objekt":"einfamilienhaus","beginn":"1-3m","titel":"Trennwände im DG (E2E)","beschreibung":"Zwei Trennwände im Dachgeschoss, Testdaten (E2E)."}');
+  await page.getByRole("button", { name: "Übernehmen und prüfen" }).click();
+  await expect(page.getByRole("heading", { name: "Details: Trockenbau" })).toBeVisible();
+  await expect(page.getByText(/^Direktanfrage an /)).toBeVisible();
+  // Ungültiges Ergebnis wird abgelehnt
+  await page.context().clearCookies();
+  await page.goto("/auftrag-erstellen");
+  await page.getByRole("tab", { name: /Mit KI beschreiben/ }).click();
+  await page.getByRole("button", { name: /eigenen ChatGPT oder Claude/ }).click();
+  await page.getByLabel("Ergebnis des KI-Assistenten").fill('{"leistungen":["gibt-es-nicht"]}');
+  await page.getByRole("button", { name: "Übernehmen und prüfen" }).click();
+  await expect(page.locator('p[role="alert"]').filter({ hasText: "konnte nicht gelesen werden" })).toBeVisible();
+});

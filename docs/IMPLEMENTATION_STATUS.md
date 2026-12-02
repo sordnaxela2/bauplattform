@@ -45,6 +45,8 @@ Stand: 02.12.2026. Legende: ✅ fertig und getestet · 🟡 teilweise · ⛔ in 
 | Bauabzugsteuer: Freistellungsbescheinigung § 48b, Prüfung je Rechnung, SEPA-Sperre | ✅ (Einbehalt/Anmeldung ⛔) |
 | Öffentliche API v1 (lesend): Projekte, Ausschreibungen, Angebote nach Zeitraum, Rechnungen, XRechnung; Schlüssel je Organisation | ✅ `/api/v1`, `/app/api-zugang`, siehe `API.md` |
 | Webhooks, schreibende API | ⛔ |
+| „Mit eigenem ChatGPT/Claude“: Anleitung kopieren, Ergebnis einfügen, serverseitig geprüft, als KI-Vorschlag markiert | ✅ |
+| Direktanfrage an einen Betrieb aus dem Betriebsprofil (`?betrieb=`) | ✅ (nur Gäste; angemeldet über Einladung im Assistenten) |
 | Mittelabrufe und Finanzierungen anlegen | 🟡 Tabellen und Anzeige vorhanden, Anlage ⛔ |
 | Mitglieder einladen, Rollen ändern | ⛔ |
 | Bewertungen | ⛔ |

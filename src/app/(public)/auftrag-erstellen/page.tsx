@@ -17,12 +17,18 @@ export const dynamic = "force-dynamic";
  */
 export default async function StartOrder({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  if (sp.gewerk || sp.text || sp.plz || sp.modus) {
+  // Profi-Modus (LV-Import) braucht ein Konto und führt direkt in den Konto-Assistenten
+  if (sp.modus === "professional") {
+    if (await getSession()) redirect("/app/neu?modus=professional");
+    redirect(`/registrieren?next=${encodeURIComponent("/app/neu?modus=professional")}`);
+  }
+  if (sp.gewerk || sp.text || sp.plz || sp.modus || sp.betrieb) {
     const qs = new URLSearchParams();
     if (sp.gewerk) qs.set("gewerk", sp.gewerk);
     if (sp.text) qs.set("text", sp.text);
     if (sp.plz) qs.set("plz", sp.plz);
-    qs.set("quelle", sp.quelle ?? (sp.gewerk ? "startseite" : sp.text || sp.modus === "ai" ? "ki" : "direkt"));
+    if (sp.betrieb) qs.set("betrieb", sp.betrieb);
+    qs.set("quelle", sp.quelle ?? (sp.betrieb ? "betrieb" : sp.gewerk ? "startseite" : sp.text || sp.modus === "ai" ? "ki" : "direkt"));
     redirect(`/auftrag-erstellen/start?${qs}`);
   }
   const session = await getSession();

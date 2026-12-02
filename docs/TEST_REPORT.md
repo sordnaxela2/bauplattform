@@ -62,6 +62,6 @@ Frische Demodaten, `next build` ohne Fehler. **Unit 25/25, E2E 17/17 grün.**
 
 ## Zusammenführung und Design-Pass (02.12.2026)
 Branch `integration/zusammenfuehrung`: Hauptstand + API/Exporte (PR 1) + Auftrag ohne Anmeldung, KI-Beschreibung, MCP-Server + neues Design.
-- Nach frischem `npm run db:reset`: Typecheck sauber, Build sauber, Unit 43/43, E2E 22/22 (Desktop und Mobil, ohne horizontalen Überlauf).
+- Nach frischem `npm run db:reset`: Typecheck sauber, Build sauber, Unit 43/43, E2E 22/22; nach Einarbeitung der Mac-Version: Unit 46/46, E2E 23/23 (Desktop und Mobil, ohne horizontalen Überlauf).
 - Hinweis: `tests/e2e/exports.spec.ts` legt feste Testdaten an (z. B. Freistellungsbescheinigung „E2E-4711“) und ist nur nach
   einem Datenbank-Reset wiederholbar.

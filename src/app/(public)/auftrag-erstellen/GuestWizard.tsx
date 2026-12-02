@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, FileText, ImageIcon, Lock, Search, Sparkles, Trash2, Upload, X } from "lucide-react";
 import {
   guestCheckAction, guestClaimAsUserAction, guestLoginAction, guestRegisterAction, guestRemoveFileAction, guestRestartAction, guestSaveAction,
-  guestAiDraftAction, guestUploadAction,
+  guestAiDraftAction, guestOwnAiImportAction, guestUploadAction,
 } from "@/app/actions/guest";
 import { visibleQuestions, questionnaireCompleteness, validateAnswers, pruneAnswers, UNKNOWN, type Question } from "@/modules/questionnaire/engine";
 import type { GuestData } from "@/modules/guest/service";
@@ -13,6 +13,7 @@ import { SubmitButton } from "@/components/forms";
 import { Choice, QuestionField } from "@/components/QuestionField";
 import { PROJECT_KINDS, PROPERTY_TYPES, label } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { ownAiPrompt } from "@/modules/ai/extract";
 
 type StepKey = "leistung" | "fragen" | "beschreibung" | "termin" | "ort" | "konto";
 const STEPS: { key: StepKey; title: string }[] = [
@@ -135,6 +136,7 @@ export function GuestWizard(p: Props) {
       </div>
 
       {p.linkError && <div className="mb-4"><Alert tone="warn" title="Link ungültig">Dieser Link wurde bereits verwendet oder ist abgelaufen. Ein Link aus Claude oder ChatGPT funktioniert nur einmal und 7 Tage lang. Sie können Ihren Auftrag hier neu erstellen.</Alert></div>}
+      {p.data.direct && <div className="mb-4"><Alert tone="info" title={`Direktanfrage an ${p.data.direct.name}`}>Ihr Auftrag wird nur diesem Betrieb angeboten und nicht öffentlich ausgeschrieben.</Alert></div>}
       {p.fromAssistant && <div className="mb-4"><Alert tone="info" title="Entwurf aus Ihrem KI-Assistenten">Alle Angaben, die Ihr Assistent übernommen hat, sind als KI-Vorschlag markiert. Bitte prüfen Sie jeden Schritt. Abgeschickt wird erst, wenn Sie am Ende selbst bestätigen.</Alert></div>}
       {p.limitError && <div className="mb-4"><Alert tone="warn">Zu viele neue Entwürfe von diesem Anschluss. Bitte setzen Sie Ihren bestehenden Entwurf fort.</Alert></div>}
       {p.loggedInAs && (
@@ -265,6 +267,48 @@ function AiDraft({ p, data }: { p: Props; data: GuestData }) {
       </div>
       <p className="mt-2 text-xs text-ink-3">Bitte keine Namen, E-Mail-Adressen oder Telefonnummern eingeben. Fotos fügen Sie im Schritt „Beschreibung“ hinzu; eine automatische Bildauswertung ist noch nicht verfügbar.</p>
       {err && <p role="alert" className="mt-2 text-sm text-bad">{err}</p>}
+      <OwnAiBox p={p} />
+    </div>
+  );
+}
+
+/** Alternative: das eigene ChatGPT/Claude stellt die Fragen, das Ergebnis wird hier eingefügt und geprüft. */
+function OwnAiBox({ p }: { p: Props }) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [pasted, setPasted] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const prompt = useMemo(() => ownAiPrompt(p.trades), [p.trades]);
+  const copy = async () => { try { await navigator.clipboard.writeText(prompt); setCopied(true); setTimeout(() => setCopied(false), 2500); } catch { setErr("Kopieren nicht möglich. Bitte die Anleitung unten markieren und kopieren."); } };
+  return (
+    <div className="mt-8 rounded-lg border border-border bg-bg p-4">
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex w-full items-center justify-between gap-3 text-left">
+        <span><span className="block text-sm font-medium">Lieber mit Ihrem eigenen ChatGPT oder Claude?</span><span className="block text-xs text-ink-2">Ihr KI-Assistent stellt Ihnen die Fragen, Sie fügen das Ergebnis hier ein.</span></span>
+        <ChevronRight className={cn("h-4 w-4 shrink-0 text-ink-3 transition", open && "rotate-90")} />
+      </button>
+      {open && (
+        <ol className="mt-4 space-y-4 text-sm">
+          <li><div className="font-medium">1. Anleitung kopieren</div>
+            <p className="mt-1 text-ink-2">Fügen Sie sie in einen neuen Chat in ChatGPT, Claude oder einem anderen KI-Assistenten ein und beantworten Sie dessen Fragen.</p>
+            <div className="mt-2 flex flex-wrap items-center gap-2"><Button variant="secondary" size="sm" onClick={copy}>{copied ? "Kopiert ✓" : "Anleitung kopieren"}</Button>
+              <a href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer" className="px-2 text-[13px] text-brand hover:underline">ChatGPT öffnen ↗</a>
+              <a href="https://claude.ai/new" target="_blank" rel="noopener noreferrer" className="px-2 text-[13px] text-brand hover:underline">Claude öffnen ↗</a></div>
+            <details className="mt-2"><summary className="cursor-pointer text-xs text-ink-3">Anleitung ansehen</summary><pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-subtle p-2 text-xs">{prompt}</pre></details>
+          </li>
+          <li><div className="font-medium">2. Ergebnis hier einfügen</div>
+            <Textarea rows={4} className="mt-2 font-mono text-xs" value={pasted} onChange={(e) => setPasted(e.target.value)} aria-label="Ergebnis des KI-Assistenten" placeholder={"BAUPLATTFORM-AUFTRAG\n{\"leistungen\":[...], ...}"} />
+            {err && <p role="alert" className="mt-1 text-xs text-bad">{err}</p>}
+            <Button className="mt-2" size="sm" disabled={pending || pasted.trim().length < 10} onClick={() => start(async () => {
+              setErr(null);
+              const r = await guestOwnAiImportAction(pasted);
+              if (!r.ok) { setErr(r.error); return; }
+              window.location.assign("/auftrag-erstellen");
+            })}>{pending ? "Wird übernommen …" : "Übernehmen und prüfen"}</Button>
+            <p className="mt-2 text-xs text-ink-3">Alle übernommenen Angaben sind KI-Vorschläge. Sie prüfen und bestätigen jeden Schritt selbst.</p>
+          </li>
+        </ol>
+      )}
     </div>
   );
 }

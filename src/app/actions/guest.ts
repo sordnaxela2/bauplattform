@@ -12,7 +12,7 @@ import { audit } from "@/lib/audit";
 import { slugify } from "@/lib/utils";
 import { centroidForPostalCode } from "@/db/catalog";
 import { rateLimit, isLimited, clearLimit } from "@/lib/rateLimit";
-import { draftJobFromText } from "@/modules/ai/jobDraft";
+import { draftFromOwnAi, draftJobFromText } from "@/modules/ai/jobDraft";
 import {
   applyAiDraft, claimGuestDraft, createGuestDraft, findGuestDraft, guestIssues, removeGuestFile, restartGuestDraft, saveGuestDraft, storeGuestFile,
   type GuestData,
@@ -88,6 +88,18 @@ export async function guestAiDraftAction(text: string) {
     const s = await draftJobFromText({ guestDraftId: g.id }, text);
     const r = await applyAiDraft(token, s, text);
     return { provider: s.provider, hints: s.hints, trades: r.tradeIds.length, filled: r.filled, pending: r.pending };
+  });
+}
+
+/** Ergebnis aus dem eigenen ChatGPT/Claude übernehmen (eingefügter Text). Alles wird als KI-Vorschlag markiert. */
+export async function guestOwnAiImportAction(raw: string) {
+  return guarded(async () => {
+    if (!rateLimit(`guest:ownai:${await clientIp()}`, 20, 10 * 60_000)) throw invalid("Zu viele Anfragen. Bitte kurz warten.");
+    const s = await draftFromOwnAi(raw);
+    if (!s) throw invalid("Das Ergebnis konnte nicht gelesen werden. Bitte den kompletten Block ab „BAUPLATTFORM-AUFTRAG“ einfügen.");
+    const token = await ensureGuest("ki");
+    const r = await applyAiDraft(token, s, s.description ?? "");
+    return { trades: r.tradeIds.length, filled: r.filled };
   });
 }
 

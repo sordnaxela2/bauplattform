@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { eq, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { Badge, DemoBadge, KeyValue, Panel } from "@/components/ui";
+import Link from "next/link";
+import { Badge, DemoBadge, KeyValue, Panel, buttonClass } from "@/components/ui";
 import { formatEUR } from "@/lib/money";
 import { ORG_KIND } from "@/lib/labels";
 
@@ -21,6 +22,7 @@ export default async function CompanyProfile({ params }: { params: Promise<{ slu
     <div className="mx-auto max-w-5xl px-4 py-8">
       <div className="flex flex-wrap items-center gap-2"><h1 className="text-2xl font-semibold">{o.name}</h1>{o.verification === "verified" && <Badge tone="ok">Verifiziert</Badge>}{o.isDemo && <DemoBadge />}</div>
       <p className="mt-1 text-sm text-ink-2">{ORG_KIND[o.kind]} · {o.legalForm} · {o.postalCode} {o.city}</p>
+      {(o.kind === "contractor" || o.kind === "both") && <Link href={`/auftrag-erstellen?betrieb=${o.slug}`} className={buttonClass("primary", "md", "mt-4")}>Diesen Betrieb direkt anfragen</Link>}
       <div className="mt-6 grid gap-6 md:grid-cols-[1fr_300px]">
         <div className="space-y-6">
           {o.description && <Panel title="Über uns"><p className="text-sm">{o.description}</p></Panel>}

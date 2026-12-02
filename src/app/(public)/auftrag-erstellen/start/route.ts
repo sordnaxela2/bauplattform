@@ -3,9 +3,9 @@ import { eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { getSession } from "@/lib/session";
 import { rateLimit } from "@/lib/rateLimit";
-import { createGuestDraft, findGuestDraft, saveGuestDraft, type GuestData } from "@/modules/guest/service";
+import { createGuestDraft, findGuestDraft, saveGuestDraft, setGuestDirect, type GuestData } from "@/modules/guest/service";
 
-const SOURCES = ["startseite", "gewerk", "kategorie", "ki", "direkt", "handwerker"];
+const SOURCES = ["startseite", "gewerk", "kategorie", "ki", "direkt", "handwerker", "betrieb"];
 
 /**
  * Einstieg mit Vorbelegung (Leistung, PLZ, Freitext) aus Startseite, Gewerke-Seiten und Kategorien.
@@ -17,6 +17,7 @@ export async function GET(req: NextRequest) {
   const text = (sp.get("text") ?? "").slice(0, 4000);
   const plz = /^\d{5}$/.test(sp.get("plz") ?? "") ? sp.get("plz")! : "";
   const source = SOURCES.includes(sp.get("quelle") ?? "") ? sp.get("quelle")! : "direkt";
+  const betrieb = (sp.get("betrieb") ?? "").slice(0, 120);
   const trade = gewerk ? await db.query.trades.findFirst({ where: eq(schema.trades.key, gewerk) }) : null;
 
   if (await getSession()) {
@@ -42,6 +43,7 @@ export async function GET(req: NextRequest) {
     const same = !!trade && d.tradeIds?.length === 1 && d.tradeIds[0] === trade.id;
     if (empty || same || (!trade && !text && !plz)) {
       if (Object.keys(prefill).length) await saveGuestDraft(existingToken, { ...prefill, place: { ...d.place, ...prefill.place } }, empty ? step : undefined);
+      if (betrieb) await setGuestDirect(existingToken, betrieb);
       return NextResponse.redirect(target);
     }
   }
@@ -49,6 +51,7 @@ export async function GET(req: NextRequest) {
   if (!rateLimit(`guest:create:${ip}`, 30, 60 * 60_000)) return NextResponse.redirect(new URL("/auftrag-erstellen?fehler=limit", req.url));
   const { token, draft } = await createGuestDraft(source, prefill);
   if (step !== "leistung") await saveGuestDraft(token, {}, step);
+  if (betrieb) await setGuestDirect(token, betrieb);
   const res = NextResponse.redirect(target);
   res.cookies.set("bp_guest", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 30 });
   void draft;

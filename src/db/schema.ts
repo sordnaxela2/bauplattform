@@ -99,6 +99,9 @@ export const organizations = pgTable("organizations", {
   capacityNote: text("capacity_note"),
   availableFrom: date("available_from"),
   verification: verificationStatus("verification").notNull().default("unverified"),
+  /** Kontakt für Rechnungen (E-Rechnung: Verkäuferkontakt BG-6 bzw. elektronische Adresse BT-34/BT-49). */
+  email: text("email"),
+  phone: text("phone"),
   isDemo: boolean("is_demo").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("org_slug_uq").on(t.slug), index("org_kind_idx").on(t.kind)]);
@@ -967,3 +970,4 @@ export const apiKeys = pgTable("api_keys", {
   expiresAt: timestamp("expires_at", { withTimezone: true }),
   revokedAt: timestamp("revoked_at", { withTimezone: true }),
 }, (t) => [uniqueIndex("api_key_hash_uq").on(t.keyHash), index("api_key_org_idx").on(t.organizationId)]);
+

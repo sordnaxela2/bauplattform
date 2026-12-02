@@ -20,3 +20,7 @@ export const VISIBILITY: Record<string, [string, string]> = {
 export const CONTRACT_TYPES: Record<string, string> = { unit_price: "Einheitspreisvertrag", lump_sum: "Pauschalpreisvertrag", hourly: "Stundenlohnarbeiten" };
 export const INVOICE_TYPES: Record<string, string> = { advance: "Anzahlungsrechnung", progress: "Abschlagsrechnung", partial: "Teilrechnung", final: "Schlussrechnung", correction: "Rechnungskorrektur", cancellation: "Stornorechnung" };
 export const ORG_KIND: Record<string, string> = { client: "Auftraggeber", contractor: "Handwerksbetrieb", both: "Auftraggeber & Auftragnehmer", bank: "Bank / Investor", platform: "Plattform" };
+
+/** Steuerliche Nachweise von Nachunternehmern (Bauabzugsteuer, § 13b UStG, Sozialversicherung). */
+export const CERT_48B = "Freistellungsbescheinigung § 48b EStG";
+export const CERT_KINDS = [CERT_48B, "Nachweis USt 1 TG (§ 13b UStG)", "Unbedenklichkeitsbescheinigung Krankenkasse", "Unbedenklichkeitsbescheinigung Berufsgenossenschaft"] as const;

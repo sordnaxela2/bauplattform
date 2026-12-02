@@ -10,7 +10,7 @@ import { formatEUR } from "@/lib/money";
 import { loadQuestionnaire } from "@/modules/questionnaire/repo";
 import { sanitizeAiAnswers } from "@/modules/questionnaire/sanitize";
 import { validateAnswers, pruneAnswers, type Answers, type Question } from "@/modules/questionnaire/engine";
-import { stripContactData } from "@/modules/ai/extract";
+import { KIND_KEYS, PROPERTY_KEYS, stripContactData } from "@/modules/ai/extract";
 import { createGuestDraft, createHandoff, guestToDraftData, HANDOFF_TTL_DAYS, TIMINGS, type GuestData } from "@/modules/guest/service";
 import type { Actor } from "@/lib/actor";
 
@@ -81,8 +81,6 @@ const DraftArgs = z.object({
 const TenderListArgs = z.object({ status: z.enum(["draft", "published", "bidding_closed", "award_intended", "awarded", "cancelled"]).optional(), limit: z.number().int().min(1).max(50).optional().default(20) });
 const TenderArgs = z.object({ tender: z.string().trim().max(60).describe("Ausschreibungsnummer (z. B. A-2026-0001) oder ID") });
 
-const PROPERTY_KEYS = ["einfamilienhaus", "mehrfamilienhaus", "eigentumswohnung", "buerogebaeude", "gewerbe", "hotel", "logistik", "industrie", "einzelhandel", "oeffentlich", "sonstige"];
-const KIND_KEYS = ["neubau", "sanierung", "kernsanierung", "modernisierung", "umbau", "erweiterung", "instandhaltung", "energetisch", "einzelgewerk", "gesamtprojekt", "sonstiges"];
 
 /** Baut aus Assistenten-Eingaben einen Gastentwurf; alle Werte sind KI-Vorschläge und müssen bestätigt werden. */
 async function buildGuestData(a: z.infer<typeof DraftArgs>) {

@@ -107,3 +107,4 @@ export function invoiceReviewHints(input: { lines: { ordinal: string; shortText:
   if (input.missingPeriod) hints.push({ severity: "warn", text: "Leistungszeitraum fehlt (Pflichtangabe nach § 14 UStG)." });
   return hints;
 }
+

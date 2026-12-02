@@ -15,6 +15,7 @@ import { awardBid, createChangeOrder, decideChangeOrder } from "../src/modules/c
 import { createProgressInvoice, updateInvoiceDraft, submitInvoice, decideInvoice, recordPayment } from "../src/modules/invoices/service";
 import { inviteOrganization, createProject } from "../src/modules/tenders/service";
 import { quantityFromPercent } from "../src/modules/invoices/calc";
+import { CERT_48B } from "../src/lib/labels";
 
 export const DEMO_PASSWORD = "demo1234";
 
@@ -74,16 +75,19 @@ type OrgSeed = { name: string; slug: string; kind: "client" | "contractor" | "bo
 async function org(o: OrgSeed) {
   const c = centroidForPostalCode(o.postalCode);
   const [row] = await db.insert(schema.organizations).values({
-    name: o.name, slug: o.slug, kind: o.kind, clientType: o.clientType ?? null, city: o.city, postalCode: o.postalCode, street: o.street ?? null, legalForm: o.legalForm ?? "GmbH",
+    name: o.name, slug: o.slug, kind: o.kind, clientType: o.clientType ?? null, city: o.city, postalCode: o.postalCode, street: o.street ?? (o.kind === "contractor" || o.kind === "both" ? `Gewerbestraße ${o.slug.length + 3}` : null), legalForm: o.legalForm ?? "GmbH",
     lat: c ? String(c[0] + between(-0.05, 0.05)) : null, lng: c ? String(c[1] + between(-0.05, 0.05)) : null, employeeCount: o.employees ?? null, serviceRadiusKm: o.radius ?? null,
     minOrderCents: o.min ?? null, maxOrderCents: o.max ?? null, verification: o.verified ? "verified" : "unverified", description: o.desc ?? null,
     vatId: `DE${Math.floor(100000000 + rnd() * 899999999)}`, iban: "DE02 1203 0000 0000 2020 51", bic: "BYLADEM1001", isDemo: true, availableFrom: "2026-01-01",
+    email: `rechnung@${o.slug}.demo.bau`, phone: `0${o.postalCode.slice(0, 3)} ${String(Math.floor(100000 + rnd() * 899999))}`,
   }).returning();
   for (const t of o.trades ?? []) await db.insert(schema.organizationTrades).values({ organizationId: row.id, tradeId: await tradeId(t) });
   if (o.kind === "contractor" || o.kind === "both") {
     await db.insert(schema.certifications).values([
       { organizationId: row.id, kind: "Versicherung", title: "Betriebshaftpflicht 5 Mio. €", validUntil: "2027-12-31", verified: !!o.verified },
       { organizationId: row.id, kind: "Qualifikation", title: "Eintragung Handwerksrolle", verified: !!o.verified },
+      // Bauabzugsteuer: nur geprüfte Betriebe haben eine (Demo-)Freistellungsbescheinigung – die anderen zeigen den Hinweis auf 15 % Einbehalt
+      ...(o.verified ? [{ organizationId: row.id, kind: CERT_48B, title: `Sicherheitsnr. DEMO-${o.slug.slice(0, 6).toUpperCase()}`, validUntil: "2027-06-30", verified: false }] : []),
     ]);
     await db.insert(schema.referenceProjects).values([
       { organizationId: row.id, title: "Mehrfamilienhaus, 24 WE", city: o.city, year: 2025, volumeCents: Math.round(between(80000, 400000)) * 100 },
