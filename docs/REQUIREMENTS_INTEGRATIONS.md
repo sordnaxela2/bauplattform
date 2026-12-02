@@ -1,6 +1,10 @@
 # Technische Anforderungen, Software-Landschaft und Bankreporting
 
-Stand: 02.12.2026 · Ergänzt [COMPETITOR_RESEARCH.md](COMPETITOR_RESEARCH.md) und die Exportanforderungen aus PR #1
+Stand: 02.12.2026 · **Abgrenzung (Entscheidung Alex, 02.12.2026): Vertrieb und MaBV-Erwerberzahlungen sind nicht Teil
+der Plattform. Die Plattform ist fürs Bauen da** (Vergabe, Ausführung, Abrechnung mit Handwerkern, Controlling, Bank-Mittelabruf
+für die Baukosten). MaBV und Verkaufsstand stehen unten nur als Kontext, weil Banken danach fragen.
+
+Ergänzt [COMPETITOR_RESEARCH.md](COMPETITOR_RESEARCH.md) und die Exportanforderungen aus PR #1
 (XRechnung, DATEV, SEPA, Bauabzugsteuer, API v1). Methode: öffentliche Websites, Hilfecenter, Handbücher, Fachartikel,
 Behördenseiten. Keine Konten angelegt, keine Formulare abgeschickt, keine Testaufträge.
 
@@ -30,7 +34,7 @@ Behördenseiten. Keine Konten angelegt, keine Formulare abgeschickt, keine Testa
    Verfahrensdokumentation), Bauabzugsteuer (15 %, Prüfung der Freistellung beim BZSt), MaBV (max. 7 Raten aus 13 Abschnitten),
    Formvorschriften (Kündigung Bauvertrag schriftlich, Verbraucherbauvertrag Textform, Bauträgervertrag notariell). 🟢/💭
 5. **Wettbewerbslücke bestätigt:** Die einzige gefundene Software, die Kosten, Nachunternehmerrechnungen und MaBV-Erwerberraten
-   verbindet, ist DATEX AMADEUS X (Windows, optional gehostet, nicht webbasiert, ab 3.050 € je Arbeitsplatz 🟡). Cloud-Tools
+   verbindet (MaBV/Vertrieb ist bei uns bewusst nicht im Umfang), ist DATEX AMADEUS X (Windows, optional gehostet, nicht webbasiert, ab 3.050 € je Arbeitsplatz 🟡). Cloud-Tools
    decken jeweils nur einen Teil ab (Cosuno Vergabe, Alasco Controlling/Finanzierung, Capmo/PlanRadar Ausführung).
 
 ---
@@ -93,7 +97,7 @@ Rechnungssoftware ist ein Angebot, kein Zwang; sonst verlieren wir alle Betriebe
 | Zahlung | Online-Banking | SEPA-Datei, Zahlungsabgleich | – | pain.001, camt.053 |
 | Buchhaltung | DATEV (Kanzlei) | Export | Lexware/sevdesk/DATEV | EXTF, Rechnungsdatenservice 1.0 |
 | Bank | – | Mittelabruf, Bankansicht | – | PDF/Excel heute; Lesezugang |
-| Erwerber (MaBV) | AMADEUS / Excel | Ratenrechnungen | – | PDF, E-Rechnung bei Unternehmern |
+| Erwerber (MaBV) – *nicht im Umfang* | AMADEUS / Excel | – | – | – |
 
 ---
 
@@ -231,7 +235,7 @@ BuildingConnected ein eigenes Präqualifikationsprodukt (TradeTapp) 🟢.
 - ⚪ Kein Branchenstandard und keine offene API für Mittelabrufe gefunden. Die Annahme aus den Mac-Notizen („Banken bekommen nur
   Excel/PDF“) ist damit bestätigt, soweit die Quellen reichen.
 
-### 5.5 MaBV (Erwerberseite)
+### 5.5 MaBV (Erwerberseite) – nur Kontext, nicht im Umfang
 - Höchstens **7 Teilbeträge** aus 13 Bauabschnitten; 30 % nach Beginn der Erdarbeiten (20 % bei Erbbaurecht), danach Anteile der
   Restsumme: Rohbau 40, Dach 8, Rohinstallation Heizung/Sanitär/Elektro je 3, Fenster 10, Innenputz 6, Estrich 3, Fliesen 4,
   Bezugsfertigkeit 12, Fassade 3, vollständige Fertigstellung 5 % 🟢 (Sparda-Checkliste, Dr. Klein, bauprofessor.de).
@@ -244,8 +248,8 @@ Die Quellen stützen einen Bankreport mit folgenden Teilen (unser Vorschlag, �
 1. Zusammenfassung mit Ampel (Termin, Kosten, Qualität) und Auswirkung in € · 2. Projekt- und Finanzierungsdaten (Kreditlinie,
 Tranchen, Eigenkapital eingesetzt) · 3. Budget, beauftragt, Nachträge, Prognose nach DIN 276 · 4. Vergabestand je Gewerk ·
 5. Bautenstand je Gewerk, gewichtet, Vormonat · 6. Mittelverwendung: ausgezahlt vs. verbaut vs. geprüfte Rechnungen ·
-7. Liste geprüfter Rechnungen mit Belegen · 8. Nachträge · 9. Terminplan Soll-Ist · 10. Verkaufs-/Vermietungsstand
-(Einheiten, Erlös je m², MaBV-Raten eingegangen) · 11. Liquiditätsplan monatlich · 12. Risiken und Mängel ·
+7. Liste geprüfter Rechnungen mit Belegen · 8. Nachträge · 9. Terminplan Soll-Ist · 10. Verkaufs-/Vermietungsstand:
+*nicht im Umfang*, liefert der Bauträger aus seinem Vertriebssystem; die Plattform bietet höchstens ein Feld für den Anhang · 11. Liquiditätsplan monatlich · 12. Risiken und Mängel ·
 13. Bauabzugsteuer- und Nachunternehmer-Nachweise · 14. Fotos mit Datum · 15. Freigabeempfehlung des Baucontrollers und
 Anforderung des Abrufbetrags.
 Heute enthält unser Excel-Bankreport (`src/modules/reporting/bankReport.ts`) die Blätter Übersicht (Teile 1–2 ohne Ampel),
@@ -275,7 +279,7 @@ Stand Code: `main` (Phase 1) plus offener PR #1 (Exporte, API v1). ✅ vorhanden
 | 14 | Bauabzugsteuer: Prüfung und Sperre im SEPA-Export | Bauträger | ✅ PR #1; Anmeldung ans Finanzamt ⛔ | mittel |
 | 15 | Freistellungsprüfung BZSt dokumentiert (Datum, Prüfer, Ergebnis) | Bauträger | 🟡 Bescheinigung am Profil | mittel |
 | 16 | Weitere NU-Nachweise mit Ablaufwarnung (Unbedenklichkeit, Mindestlohn, PQ) | Bauträger | ⛔ | mittel |
-| 17 | MaBV-Erwerbermodul: Einheiten, Kaufverträge, Ratenpläne, Ratenanforderung, Zahlungseingang, Verkaufsstand im Bankreport | Bauträger, Bank | ⛔ | **hoch** für Bauträger |
+| 17 | ~~MaBV-Erwerbermodul, Verkaufsstand~~ | – | – | **nicht im Umfang** (Entscheidung 02.12.2026) |
 | 18 | Aufmaß je Position (REB/X31), Bautagebuch, datierte Fotos | Bauleitung, Bank | ⛔ | mittel |
 | 19 | Terminplan Soll-Ist je Gewerk | Bank | ⛔ | mittel |
 | 20 | Finanzierungsdaten: Kreditlinie, Tranchen, Eigenkapital zuerst, Zinsen | Bauträger, Bank | 🟡 Tabellen/Anzeige | mittel |
@@ -288,8 +292,8 @@ Stand Code: `main` (Phase 1) plus offener PR #1 (Exporte, API v1). ✅ vorhanden
 
 **Empfohlene Reihenfolge** 💭: (1) Mittelabruf + Baucontroller + Bankreport-PDF (Nr. 1–4) – das ist das Alleinstellungsmerkmal
 und baut auf vorhandenen Daten auf. (2) E-Rechnung empfangen (6), weil Bauträger Rechnungen auch von Betrieben ohne
-Plattformnutzung bekommen. (3) GAEB (5), damit Architekten ihr AVA-LV nicht abtippen. (4) MaBV-Erwerbermodul (17), weil die
-Bank den Verkaufsstand im selben Bericht sehen will. (5) camt.053 und NU-Nachweise.
+Plattformnutzung bekommen. (3) GAEB (5), damit Architekten ihr AVA-LV nicht abtippen. (4) camt.053 und NU-Nachweise.
+(5) Aufmaß, Bautagebuch, Terminplan (18, 19) für den Bautenstand.
 
 ---
 

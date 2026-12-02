@@ -266,8 +266,9 @@ Nutzern. Das stützt unser Modell „Handwerker kostenlos bieten, Auftraggeber z
 
 ## 7. Aktualisierte Kernerkenntnis 💭
 Die Lücke ist enger und klarer als in der ersten Runde: **Für Bauträger gibt es keine webbasierte Lösung, die Vergabe,
-Nachunternehmer-Abrechnung, MaBV-Verkauf und Bank-Mittelabruf auf einer Datenbasis verbindet.** Die Bank ist dabei der
-Hebel: Sie verlangt Kostenstand, geprüfte Rechnungen, Bautenstand und Verkaufsstand, bekommt sie heute als PDF/Excel und
+Nachunternehmer-Abrechnung, Baukosten-Controlling und Bank-Mittelabruf auf einer Datenbasis verbindet.** (Vertrieb und
+MaBV-Erwerberraten sind nach Entscheidung vom 02.12.2026 bewusst nicht Teil der Plattform.) Die Bank ist dabei der
+Hebel: Sie verlangt Kostenstand, geprüfte Rechnungen und Bautenstand (den Verkaufsstand liefert der Bauträger separat), bekommt sie heute als PDF/Excel und
 tippt sie in eigene Software ab. Wenn die Plattform diese Daten strukturiert und prüfbar liefert, hat der Bauträger einen
 Grund, alle Gewerke über die Plattform abzuwickeln, und die Handwerker kommen über die Ausschreibungen dazu.
 
