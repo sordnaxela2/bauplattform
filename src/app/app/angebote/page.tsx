@@ -18,9 +18,9 @@ export default async function MyBids() {
     <div>
       <PageHeader title="Meine Angebote" subtitle={decided ? `Erfolgsquote: ${Math.round((won / decided) * 100)} % (${won} von ${decided} entschiedenen Angeboten)` : `${rows.length} Angebote`} actions={<LinkButton href="/app/passend">Passende Aufträge</LinkButton>} />
       {!rows.length ? <EmptyState title="Noch keine Angebote" action={<LinkButton href="/app/passend">Aufträge finden</LinkButton>} /> : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
           <table className="w-full min-w-[720px] text-sm">
-            <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">Ausschreibung</th><th className="px-3 py-2">Auftraggeber</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Frist</th><th className="px-3 py-2 text-right">Netto</th></tr></thead>
+            <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">Ausschreibung</th><th className="px-3 py-2">Auftraggeber</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Frist</th><th className="px-3 py-2 text-right">Netto</th></tr></thead>
             <tbody className="divide-y divide-border">
               {rows.map(({ b, t, client }) => (
                 <tr key={b.id}><td className="px-3 py-2"><Link className="font-medium text-brand hover:underline" href={`/app/angebote/${t.id}`}>{t.title}</Link> {t.isDemo && <DemoBadge />}</td><td className="px-3 py-2">{t.showClientName ? client : "–"}</td>

@@ -5,6 +5,8 @@ import { can } from "@/lib/permissions";
 import { Alert, Badge, Input, PageHeader, Panel, Textarea } from "@/components/ui";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { updateProfileAction } from "@/app/actions/account";
+import { addExemptionCertificateAction } from "@/app/actions/accounting";
+import { formatDate } from "@/lib/utils";
 import { centsToInput } from "@/lib/money";
 import { ORG_KIND } from "@/lib/labels";
 
@@ -20,6 +22,8 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
   const mine = new Set((await db.select().from(schema.organizationTrades).where(eq(schema.organizationTrades.organizationId, org.id))).map((t) => t.tradeId));
   const members = await db.select({ m: schema.organizationMembers, name: schema.users.name, email: schema.users.email }).from(schema.organizationMembers).innerJoin(schema.users, eq(schema.users.id, schema.organizationMembers.userId)).where(eq(schema.organizationMembers.organizationId, org.id));
   const edit = can(u.role, "org.manage");
+  const certs = contractor ? await db.select().from(schema.taxExemptionCertificates).where(eq(schema.taxExemptionCertificates.organizationId, org.id)).orderBy(asc(schema.taxExemptionCertificates.validUntil)) : [];
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="space-y-6">
       <PageHeader title="Unternehmensprofil" subtitle={`${ORG_KIND[org.kind]} · Verifizierung: ${org.verification === "verified" ? "geprüft" : "ungeprüft"}`} badges={org.verification === "verified" ? <Badge tone="ok">verifiziert</Badge> : undefined} />
@@ -72,6 +76,25 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           {edit && <SubmitButton>Profil speichern</SubmitButton>}
         </fieldset>
       </ActionForm>
+      {contractor && (
+        <Panel title="Freistellungsbescheinigung (§ 48b EStG)">
+          <p className="mb-3 text-sm text-ink-2">Unternehmerische Auftraggeber müssen ohne gültige Freistellungsbescheinigung 15 % Bauabzugsteuer einbehalten. Hinterlegen Sie Ihre Bescheinigung, damit Ihre Rechnungen ohne Abzug freigegeben werden können.</p>
+          <ul className="mb-3 space-y-1 text-sm">
+            {certs.map((c) => <li key={c.id} className="flex flex-wrap justify-between gap-2"><span>Nr. {c.certificateNo} · {c.taxOffice}</span><span>{formatDate(c.validFrom)} – {formatDate(c.validUntil)} {c.validFrom <= today && c.validUntil >= today ? <Badge tone="ok">gültig</Badge> : <Badge tone="warn">nicht gültig</Badge>}</span></li>)}
+            {!certs.length && <li className="text-ink-3">Keine Bescheinigung hinterlegt.</li>}
+          </ul>
+          {edit && (
+            <ActionForm action={addExemptionCertificateAction} resetOnSuccess className="grid gap-3 md:grid-cols-4">
+              <label className="text-sm">Nummer<Input name="certificateNo" required /></label>
+              <label className="text-sm">Finanzamt<Input name="taxOffice" required /></label>
+              <label className="text-sm">Gültig ab<Input name="validFrom" type="date" required /></label>
+              <label className="text-sm">Gültig bis<Input name="validUntil" type="date" required /></label>
+              <div className="md:col-span-4"><SubmitButton size="sm">Bescheinigung hinzufügen</SubmitButton></div>
+            </ActionForm>
+          )}
+          <p className="mt-2 text-xs text-ink-3">Die Plattform prüft die Echtheit nicht. Auftraggeber können Bescheinigungen beim Bundeszentralamt für Steuern online abfragen: noch nicht angebunden.</p>
+        </Panel>
+      )}
       <Panel title="Mitglieder">
         <ul className="divide-y divide-border text-sm">{members.map(({ m, name, email }) => <li key={m.userId} className="flex justify-between py-2"><span>{name} <span className="text-ink-3">{email}</span></span><Badge>{ROLE[m.role] ?? m.role}</Badge></li>)}</ul>
         <p className="mt-2 text-xs text-ink-3">Weitere Mitglieder einladen und Rollen ändern: <Badge>noch nicht verfügbar</Badge>. Zertifikate und Referenzen pflegen: <Badge>noch nicht verfügbar</Badge> (Anzeige im öffentlichen Profil aus Demodaten).</p>

@@ -3,6 +3,8 @@
 B2B-Marktplatz und Finanz-Betriebssystem für Bauprojekte in Deutschland: ausschreiben wie bei einem Handwerkerportal,
 vergeben und abrechnen wie in professioneller Vergabe- und Controllingsoftware, mit Bankreport für die Finanzierung.
 
+**Auftrag ohne Anmeldung:** Besucher beschreiben ihren Auftrag (auch per KI oder über ihren eigenen Claude/ChatGPT) und registrieren sich erst zum Abschicken.
+
 **Phase 1 ist durchgängig umgesetzt:** Projekt → Gewerk → dynamischer Fragenkatalog → LV → Ausschreibung → Einladung →
 Angebot → Preisspiegel → Vergabe → Nachtrag → Abschlagsrechnung → Freigabe (Vier-Augen) → Zahlung → Baukosten → Bankreport.
 
@@ -50,6 +52,7 @@ Aktueller Stand: 20/20 Unit-Tests und 11/11 E2E-Tests grün, Build ohne Warnunge
 | `SESSION_SECRET` | mindestens 32 Zeichen, in Produktion zufällig |
 | `ANTHROPIC_API_KEY`, `AI_MODEL` | optional; ohne Schlüssel läuft eine gekennzeichnete Testimplementierung |
 | `STORAGE_DIR` | Ablage für Uploads (Standard `./storage`) |
+| `PUBLIC_BASE_URL` | optional; öffentliche Adresse für Links aus dem MCP-Server |
 
 ## Dokumentation
 - [Wettbewerbsanalyse](docs/COMPETITOR_RESEARCH.md) · [Produktanforderungen](docs/PRODUCT_REQUIREMENTS.md) ·
@@ -58,4 +61,5 @@ Aktueller Stand: 20/20 Unit-Tests und 11/11 E2E-Tests grün, Build ohne Warnunge
 - [Datenbankschema](docs/DATABASE_SCHEMA.md) · [Architektur](docs/ARCHITECTURE.md) · [Design System](docs/DESIGN_SYSTEM.md) ·
   [Sicherheit](docs/SECURITY.md)
 - [Umsetzungsstand](docs/IMPLEMENTATION_STATUS.md) · [Roadmap](docs/ROADMAP.md) · [Testbericht](docs/TEST_REPORT.md)
+- [Claude/ChatGPT verbinden (MCP)](docs/AI_ASSISTANTS.md)
 - Arbeitsregeln für Entwickler und KI-Assistenten: [CLAUDE.md](CLAUDE.md)

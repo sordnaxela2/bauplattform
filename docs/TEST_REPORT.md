@@ -53,3 +53,15 @@ npm run build && npm start   # oder E2E_BASE_URL=http://localhost:3000 setzen, w
 npm test
 npm run e2e
 ```
+
+## Nachtrag 02.12.2026: Auftrag ohne Anmeldung, KI-Entwurf, MCP-Server
+Frische Demodaten, `next build` ohne Fehler. **Unit 25/25, E2E 17/17 grün.**
+- `tests/unit/ai-draft.test.ts` (5): Bereinigung von KI-Antworten (nur bekannte Fragen/Optionen, Min/Max, „unbekannt“ nur wo erlaubt), regelbasierte Extraktion, Entfernen von Kontaktdaten.
+- `tests/e2e/guest.spec.ts` (3): Gast über Gewerke-Seite mit PLZ → Pflichtfragen, Kontaktdaten-Sperre, Foto-Upload, gefälschte PDF abgelehnt, Reload behält Entwurf, Registrierung → Auftrag eingestellt mit Foto; Gast → Handwerker-Login abgelehnt → Auftraggeber-Login übernimmt Entwurf; ohne Cookie kein Zugriff.
+- `tests/e2e/mcp.spec.ts` (3): Protokoll (initialize, Notification 202, GET 405), Werkzeuge ohne/mit Schlüssel, ungültige Antworten verworfen, Einmal-Link nur einmal nutzbar, KI-Werte müssen bestätigt werden, Telefonnummer entfernt, Schlüssel erstellen → Ausschreibungen/Angebote lesen → Entwurf im Konto → Widerruf sperrt sofort (401).
+
+## Zusammenführung und Design-Pass (02.12.2026)
+Branch `integration/zusammenfuehrung`: Hauptstand + API/Exporte (PR 1) + Auftrag ohne Anmeldung, KI-Beschreibung, MCP-Server + neues Design.
+- Nach frischem `npm run db:reset`: Typecheck sauber, Build sauber, Unit 43/43, E2E 22/22; nach Einarbeitung der Mac-Version: Unit 46/46, E2E 23/23 (Desktop und Mobil, ohne horizontalen Überlauf).
+- Hinweis: `tests/e2e/exports.spec.ts` legt feste Testdaten an (z. B. Freistellungsbescheinigung „E2E-4711“) und ist nur nach
+  einem Datenbank-Reset wiederholbar.

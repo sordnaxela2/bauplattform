@@ -15,22 +15,23 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const nav: { group?: string; items: NavItem[] }[] = [{ items: [{ href: "/app", label: "Übersicht", exact: true }] }];
   if (client) nav.push({ group: "Auftraggeber", items: [
     { href: "/app/neu", label: "Auftrag erstellen" }, { href: "/app/projekte", label: "Projekte & Controlling" }, { href: "/app/ausschreibungen", label: "Ausschreibungen" },
-    { href: "/app/auftraege", label: "Aufträge & Nachträge" }, { href: "/app/rechnungen?sicht=eingang", label: "Rechnungseingang" }, { href: "/app/zahlungen", label: "Zahlungen" }, { href: "/app/netzwerk", label: "Handwerkernetzwerk" },
+    { href: "/app/auftraege", label: "Aufträge & Nachträge" }, { href: "/app/rechnungen?sicht=eingang", label: "Rechnungseingang" }, { href: "/app/zahlungen", label: "Zahlungen" }, { href: "/app/buchhaltung", label: "Buchhaltung & Exporte" }, { href: "/app/netzwerk", label: "Handwerkernetzwerk" },
   ] });
   if (contractor) nav.push({ group: "Handwerk", items: [
     { href: "/app/passend", label: "Passende Bauaufträge" }, { href: "/app/einladungen", label: "Einladungen" }, { href: "/app/merkliste", label: "Merkliste" }, { href: "/app/angebote", label: "Meine Angebote" },
     { href: "/app/auftraege?sicht=ausfuehrung", label: "Meine Aufträge" }, { href: "/app/rechnungen?sicht=ausgang", label: "Rechnungen" },
+    ...(client ? [] : [{ href: "/app/buchhaltung", label: "Buchhaltung & Exporte" }]),
   ] });
   if (k === "bank") nav.push({ group: "Bank", items: [{ href: "/app/bank", label: "Finanzierte Projekte" }] });
   if (user.isPlatformAdmin) nav.push({ group: "Administration", items: [{ href: "/app/admin", label: "Übersicht" }, { href: "/app/admin/gewerke", label: "Gewerke & Fragen" }, { href: "/app/admin/postausgang", label: "E-Mail-Postausgang" }, { href: "/app/admin/protokoll", label: "Systemprotokoll" }] });
-  nav.push({ group: "Konto", items: [{ href: "/app/profil", label: "Unternehmensprofil" }, { href: "/app/benachrichtigungen", label: "Benachrichtigungen" }] });
+  nav.push({ group: "Konto", items: [{ href: "/app/profil", label: "Unternehmensprofil" }, ...(k !== "bank" && k !== "platform" ? [{ href: "/app/api-zugang", label: "API & Integrationen" }] : []), { href: "/app/benachrichtigungen", label: "Benachrichtigungen" }, { href: "/app/ki-assistenten", label: "KI-Assistenten verbinden" }] });
   const [{ unread }] = await db.select({ unread: sql<number>`count(*)` }).from(schema.notifications).where(and(eq(schema.notifications.organizationId, user.org.id), isNull(schema.notifications.readAt)));
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="px-4 py-4"><Logo /></div>
+      <div className="px-5 pb-3 pt-5"><Logo /></div>
       <div className="px-3 pb-3">
-        <div className="rounded-md border border-border bg-bg px-3 py-2">
+        <div className="rounded-md border border-border bg-surface px-3 py-2.5 shadow-xs">
           <div className="truncate text-[13px] font-medium">{user.org.name}</div>
           <div className="text-xs text-ink-3">{ORG_KIND[k]} · {user.name}</div>
           {user.memberships.length > 1 && (
@@ -42,18 +43,18 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </div>
       <NavLinks nav={nav} unread={Number(unread)} />
-      <form action={logoutAction} className="mt-auto border-t border-border p-3"><button className="w-full rounded-md px-3 py-2 text-left text-sm text-ink-2 hover:bg-subtle">Abmelden</button></form>
+      <form action={logoutAction} className="mt-auto border-t border-border p-3"><button className="w-full rounded-sm px-2.5 py-2 text-left text-[13.5px] text-ink-2 hover:bg-subtle hover:text-ink">Abmelden</button></form>
     </div>
   );
 
   return (
-    <div className="min-h-screen lg:grid lg:grid-cols-[248px_1fr]">
-      <aside className="no-print sticky top-0 hidden h-screen overflow-y-auto border-r border-border bg-surface lg:block">{sidebar}</aside>
+    <div className="min-h-screen lg:grid lg:grid-cols-[252px_1fr]">
+      <aside className="no-print sticky top-0 hidden h-screen overflow-y-auto border-r border-border bg-surface/60 lg:block">{sidebar}</aside>
       <details className="no-print border-b border-border bg-surface lg:hidden">
         <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3"><Logo /><span className="text-sm text-ink-2">Menü{Number(unread) ? ` · ${unread}` : ""}</span></summary>
         <div className="max-h-[70vh] overflow-y-auto">{sidebar}</div>
       </details>
-      <main className="min-w-0 px-4 py-6 md:px-8 md:py-8"><div className="mx-auto max-w-[1400px]">{children}</div></main>
+      <main className="min-w-0 px-4 py-6 md:px-10 md:py-10"><div className="mx-auto max-w-[1320px]">{children}</div></main>
     </div>
   );
 }

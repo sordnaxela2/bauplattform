@@ -16,16 +16,16 @@ export function TradeSearch({ trades, target = "/auftrag-erstellen" }: { trades:
   }, [q, trades]);
   return (
     <div className="relative">
-      <div className="flex items-center gap-2 rounded-lg border border-border-strong bg-surface px-3 shadow-sm focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15">
+      <div className="flex items-center gap-2 rounded-lg border border-border bg-surface px-4 shadow-card transition-[border-color,box-shadow] focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10">
         <Search className="h-4 w-4 text-ink-3" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Was möchten Sie umsetzen? z. B. Trockenbauwände, Elektrik, Fassade"
-          className="h-12 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-3" aria-label="Leistung suchen"
+          className="h-14 w-full bg-transparent text-[15px] outline-none placeholder:text-ink-3" aria-label="Leistung suchen"
           onKeyDown={(e) => { if (e.key === "Enter") router.push(hits[0] ? `${target}?gewerk=${hits[0].key}` : `${target}?modus=ai&text=${encodeURIComponent(q)}`); }} />
       </div>
       {q.trim().length >= 2 && (
-        <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-lg">
-          {hits.map((t) => <li key={t.id}><button type="button" onClick={() => router.push(`${target}?gewerk=${t.key}`)} className="block w-full px-3 py-2 text-left text-sm hover:bg-subtle">{t.name}</button></li>)}
-          <li className="border-t border-border"><button type="button" onClick={() => router.push(`${target}?modus=ai&text=${encodeURIComponent(q)}`)} className="block w-full px-3 py-2 text-left text-sm text-brand hover:bg-subtle">„{q}“ beschreiben und Gewerke vorschlagen lassen</button></li>
+        <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-surface shadow-pop">
+          {hits.map((t) => <li key={t.id}><button type="button" onClick={() => router.push(`${target}?gewerk=${t.key}`)} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-subtle">{t.name}</button></li>)}
+          <li className="border-t border-border"><button type="button" onClick={() => router.push(`${target}?modus=ai&text=${encodeURIComponent(q)}`)} className="block w-full px-4 py-2.5 text-left text-sm text-brand hover:bg-subtle">„{q}“ beschreiben und Gewerke vorschlagen lassen</button></li>
         </ul>
       )}
     </div>

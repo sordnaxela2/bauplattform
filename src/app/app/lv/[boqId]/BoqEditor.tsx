@@ -96,9 +96,9 @@ export function BoqEditor({ boqId, editable, readOnlyReason, sections, items, es
       {err && <Alert tone="bad">{err}</Alert>}
       {showImport && editable && <ImportPanel boqId={boqId} onDone={() => { setShowImport(false); router.refresh(); }} />}
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
         <table className="w-full min-w-[900px] text-sm">
-          <thead className="bg-subtle text-left text-xs text-ink-2">
+          <thead className="border-b border-border bg-surface text-left text-xs text-ink-3">
             <tr>
               {editable && <th className="w-8 px-2 py-2"><input type="checkbox" aria-label="Alle auswählen" checked={allVisibleSelected} onChange={() => setSel(allVisibleSelected ? new Set() : new Set(filtered.map((i) => i.id)))} /></th>}
               {editable && <th className="w-5" />}

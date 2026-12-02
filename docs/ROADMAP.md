@@ -9,13 +9,15 @@ Abschlagsrechnung → Freigabe → Zahlung → Controlling → Bankreport. Siehe
 - Hosting in der EU, verwaltetes Postgres, Objektspeicher, Backups, Monitoring
 - Rate-Limit und Sessions in Redis/Postgres, 2-Faktor-Anmeldung, Virenscan
 - GAEB DA XML (X81–X86) Import/Export, Excel-Import mit Spaltenzuordnung
-- E-Rechnung: XRechnung und ZUGFeRD lesen und erzeugen (Pflicht im B2B ab 2025/2027/2028)
+- E-Rechnung: XRechnung erzeugen ✅; externe E-Rechnungen empfangen (XRechnung/ZUGFeRD), ZUGFeRD erzeugen, XRechnung 4.0 (siehe `DEVELOPER_REQUIREMENTS.md`)
+- Steuerliche Abnahme: Sicherheitseinbehalt vor/nach USt, DATEV-Konten und BU-Schlüssel, § 13b bei Bauträgern
+- DATEV: Testimport mit Steuerberatung, Stammdatenexport Kreditoren/Debitoren, Belegbilder (DATEV Unternehmen online)
 - Fragenkataloge für alle 49 Gewerke vertiefen (heute 7 tief, Rest generisch)
 
 ## Phase 3 – Ausführung
 - Aufmaß und Bautagebuch mobil, Fotos mit Ort/Zeit
 - Mängelmanagement und Abnahme
-- Nachunternehmer-Nachweise (Freistellungsbescheinigung §48b, Unbedenklichkeit, Mindestlohn) mit Ablaufwarnung
+- Nachunternehmer-Nachweise: Erfassung und § 48b-Prüfung umgesetzt; offen sind Upload der Bescheinigung, Ablaufwarnung per Benachrichtigung, Mindestlohn-Erklärung
 - Echtzeit-Nachrichten je Ausschreibung und Auftrag
 
 ## Phase 4 – Finanzierung und Netzwerk

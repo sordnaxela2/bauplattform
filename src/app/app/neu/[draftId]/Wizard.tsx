@@ -11,6 +11,7 @@ import { SourceBadge } from "@/components/status";
 import { PROJECT_KINDS, PROPERTY_TYPES, VISIBILITY, CONTRACT_TYPES } from "@/lib/labels";
 import { formatEUR, formatQty } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import { Choice, QuestionField } from "@/components/QuestionField";
 
 type Trade = { id: string; key: string; name: string; parentId: string | null; categoryId: string; keywords: string[]; hasQuestionnaire: boolean };
 type QN = { tradeId: string; tradeName: string; generic: boolean; questions: Question[]; ruleCount: number };
@@ -21,7 +22,7 @@ type Props = {
   docs: { id: string; name: string; category: string; sharedWithBidders: boolean }[]; docCategories: [string, string][]; acceptedExt: string[];
   boq: { id: string; itemCount: number; sectionCount: number; estimateCents: number | null; preview: { ordinal: string; shortText: string; quantity: string; unit: string; quantitySource: string }[]; stale: boolean } | null;
   completeness: { score: number; checks: CompletenessCheck[]; blocking: CompletenessCheck[]; openQuestions: number; unknown: number };
-  linkedProjectName: string | null; aiLabel: string; matchingContractors: number;
+  linkedProjectName: string | null; aiLabel: string; matchingContractors: number; claimed?: boolean;
 };
 
 const STEPS = [
@@ -112,6 +113,7 @@ export function Wizard(p: Props) {
       </nav>
 
       <div className={cn("min-w-0", navPending && "opacity-70")}>
+        {p.claimed && !readOnly && <div className="mb-4"><Alert tone="ok" title="Ihr Auftrag wurde in Ihr Konto übernommen">Prüfen Sie die Angaben und das daraus erstellte Leistungsverzeichnis. Mit „Veröffentlichen“ stellen Sie den Auftrag ein.</Alert></div>}
         {readOnly && <div className="mb-4"><Alert tone="info" title="Bereits veröffentlicht">Dieser Entwurf wurde in eine Ausschreibung überführt und ist schreibgeschützt.</Alert></div>}
         {step === "ki" && <StepAi p={p} data={data} update={update} onDone={() => go("kind")} />}
         {step === "kind" && <StepKind data={data} update={update} />}
@@ -141,15 +143,6 @@ function SaveIndicator({ state, error }: { state: string; error: string | null }
 
 type U = <K extends keyof DraftData>(key: K, value: DraftData[K], immediate?: boolean) => void;
 const H = ({ title, sub }: { title: string; sub?: string }) => <div className="mb-5"><h1 className="text-xl font-semibold">{title}</h1>{sub && <p className="mt-1 text-sm text-ink-2">{sub}</p>}</div>;
-
-function Choice({ selected, onClick, title, sub }: { selected: boolean; onClick: () => void; title: string; sub?: string }) {
-  return (
-    <button type="button" onClick={onClick} aria-pressed={selected}
-      className={cn("rounded-lg border p-3 text-left transition", selected ? "border-brand bg-brand-soft ring-1 ring-brand" : "border-border bg-surface hover:border-border-strong")}>
-      <div className="text-sm font-medium">{title}</div>{sub && <div className="mt-0.5 text-xs text-ink-2">{sub}</div>}
-    </button>
-  );
-}
 
 // ------------------------------------------------------------------ Schritt: KI-Beschreibung
 function StepAi({ p, data, update, onDone }: { p: Props; data: DraftData; update: U; onDone: () => void }) {
@@ -269,7 +262,7 @@ function StepTrades({ p, data, update }: { p: Props; data: DraftData; update: U 
           if (!ts.length) return null;
           return (
             <section key={c.id}>
-              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{c.name}</h2>
+              <h2 className="mb-2 text-[12.5px] font-medium text-ink-3">{c.name}</h2>
               <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {ts.map((t) => {
                   const children = p.trades.filter((ch) => ch.parentId === t.id && (s ? match(ch) : true));
@@ -329,63 +322,6 @@ function StepQuestions({ p, data, update, onTrades }: { p: Props; data: DraftDat
         {vis.map((q) => <QuestionField key={q.id} q={q} value={answers[q.key]} source={sources[q.key]} onChange={(v, s) => setAnswer(q.key, v, s)} />)}
       </div>
     </div>
-  );
-}
-
-function QuestionField({ q, value, source, onChange }: { q: Question; value: unknown; source?: string; onChange: (v: unknown, source?: string) => void }) {
-  const unknown = value === UNKNOWN;
-  const [local, setLocal] = useState<string>(typeof value === "string" && !unknown ? value : typeof value === "number" ? String(value) : "");
-  useEffect(() => { if (unknown) setLocal(""); }, [unknown]);
-  const numErr = q.type === "number" && local !== "" && !/^\d+([.,]\d+)?$/.test(local.trim()) ? "Bitte eine Zahl eingeben." : null;
-  const rangeErr = !numErr && q.type === "number" && local !== "" && ((q.minValue && Number(local.replace(",", ".")) < Number(q.minValue)) || (q.maxValue && Number(local.replace(",", ".")) > Number(q.maxValue))) ? `Bitte einen Wert zwischen ${q.minValue ?? "0"} und ${q.maxValue ?? "∞"} angeben.` : null;
-  return (
-    <fieldset className={cn("rounded-lg border bg-surface p-4", unknown ? "border-warn/50" : "border-border")}>
-      <legend className="sr-only">{q.label}</legend>
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="text-sm font-medium">{q.label}{q.required && <span className="text-bad"> *</span>}{q.technicalSensitive && <Badge tone="info" className="ml-2">technisch relevant</Badge>}</div>
-        {source && value !== undefined && <SourceBadge source={source} />}
-      </div>
-      {q.help && <p className="mt-1 text-xs text-ink-2">{q.help}</p>}
-      <div className={cn("mt-3", unknown && "pointer-events-none opacity-40")}>
-        {q.type === "single_choice" && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {q.options.map((o) => <Choice key={o.value} selected={value === o.value} onClick={() => onChange(value === o.value ? undefined : o.value)} title={o.label} sub={o.help ?? undefined} />)}
-          </div>
-        )}
-        {q.type === "multi_choice" && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            {q.options.map((o) => { const arr = Array.isArray(value) ? (value as string[]) : []; const on = arr.includes(o.value); return (
-              <label key={o.value} className={cn("flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-sm", on ? "border-brand bg-brand-soft" : "border-border")}>
-                <input type="checkbox" className="mt-0.5" checked={on} onChange={() => onChange(on ? arr.filter((x) => x !== o.value) : [...arr, o.value])} />
-                <span>{o.label}{o.help && <span className="block text-xs text-ink-2">{o.help}</span>}</span>
-              </label>
-            ); })}
-          </div>
-        )}
-        {q.type === "boolean" && (
-          <div className="flex gap-2">
-            {[["yes", "Ja"], ["no", "Nein"]].map(([v, l]) => <Choice key={v} selected={value === v} onClick={() => onChange(v)} title={l} />)}
-          </div>
-        )}
-        {q.type === "number" && (
-          <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2">
-              <Input inputMode="decimal" value={local} onChange={(e) => setLocal(e.target.value)} onBlur={() => { if (!numErr) onChange(local.trim() === "" ? undefined : local.trim().replace(",", ".")); }} className="w-36" aria-label={q.label} />
-              {q.unit && <span className="text-sm text-ink-2">{q.unit}</span>}
-            </div>
-            {value !== undefined && !unknown && (
-              <label className="flex items-center gap-1.5 text-xs text-ink-2"><input type="checkbox" checked={source === "estimated"} onChange={(e) => onChange(value, e.target.checked ? "estimated" : "confirmed")} /> Wert ist geschätzt</label>
-            )}
-          </div>
-        )}
-        {(q.type === "text" || q.type === "date") && <Input type={q.type === "date" ? "date" : "text"} value={local} onChange={(e) => setLocal(e.target.value)} onBlur={() => onChange(local.trim() || undefined)} className="max-w-md" aria-label={q.label} />}
-        {q.type === "textarea" && <Textarea value={local} onChange={(e) => setLocal(e.target.value)} onBlur={() => onChange(local.trim() || undefined)} aria-label={q.label} />}
-        {(numErr || rangeErr) && <p className="mt-1 text-xs text-bad">{numErr ?? rangeErr}</p>}
-      </div>
-      {q.allowUnknown && (
-        <label className="mt-3 flex w-fit items-center gap-2 text-xs text-ink-2"><input type="checkbox" checked={unknown} onChange={(e) => onChange(e.target.checked ? UNKNOWN : undefined)} /> Noch nicht bekannt</label>
-      )}
-    </fieldset>
   );
 }
 
@@ -500,9 +436,9 @@ function StepBoq({ p, flush }: { p: Props; flush: () => Promise<boolean> }) {
               <Button variant="secondary" onClick={() => gen(false)} disabled={busy}>Positionen aus Antworten ergänzen</Button>
             </span>
           </div>
-          <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+          <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
             <table className="w-full text-sm">
-              <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">OZ</th><th className="px-3 py-2">Kurztext</th><th className="px-3 py-2 text-right">Menge</th><th className="px-3 py-2">Einheit</th><th className="px-3 py-2">Herkunft</th></tr></thead>
+              <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">OZ</th><th className="px-3 py-2">Kurztext</th><th className="px-3 py-2 text-right">Menge</th><th className="px-3 py-2">Einheit</th><th className="px-3 py-2">Herkunft</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {b.preview.map((i) => (
                   <tr key={i.ordinal + i.shortText} className={Number(i.quantity) <= 0 ? "bg-warn-soft" : ""}>

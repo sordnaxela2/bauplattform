@@ -26,9 +26,9 @@ export default async function Contracts({ searchParams }: { searchParams: Promis
     <div>
       <PageHeader title={sp.sicht === "ausfuehrung" ? "Meine Aufträge" : "Aufträge & Nachträge"} subtitle={`${rows.length} Aufträge`} />
       {!rows.length ? <EmptyState title="Noch keine Aufträge">Aufträge entstehen durch Vergabe im Preisspiegel.</EmptyState> : (
-        <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+        <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
           <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-3 py-2">Nr.</th><th className="px-3 py-2">Auftrag</th><th className="px-3 py-2">{sp.sicht === "ausfuehrung" ? "Auftraggeber" : "Auftragnehmer"}</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Ursprünglich</th><th className="px-3 py-2 text-right">Aktuell</th><th className="px-3 py-2 text-right">Abgerechnet</th></tr></thead>
+            <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-3 py-2">Nr.</th><th className="px-3 py-2">Auftrag</th><th className="px-3 py-2">{sp.sicht === "ausfuehrung" ? "Auftraggeber" : "Auftragnehmer"}</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Ursprünglich</th><th className="px-3 py-2 text-right">Aktuell</th><th className="px-3 py-2 text-right">Abgerechnet</th></tr></thead>
             <tbody className="divide-y divide-border">
               {rows.map(({ c, project, title, client, contractor, invoiced, openCos }) => (
                 <tr key={c.id}>

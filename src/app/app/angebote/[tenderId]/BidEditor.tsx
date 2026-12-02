@@ -69,9 +69,9 @@ export function BidEditor({ bid, editable, boqId, sections, items, prices }: { b
         {editable && <span className="ml-auto flex gap-2"><Button variant="secondary" size="sm" onClick={() => save()} disabled={busy}>Zwischenspeichern</Button></span>}
       </div>
       {msg && <Alert tone={msg.ok ? "ok" : "bad"}>{msg.text}</Alert>}
-      <div className="overflow-x-auto rounded-lg border border-border bg-surface">
+      <div className="overflow-x-auto rounded-lg border border-border bg-surface shadow-card">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-subtle text-left text-xs text-ink-2"><tr><th className="px-2 py-2">OZ</th><th className="px-2 py-2">Leistung</th><th className="px-2 py-2 text-right">Menge</th><th className="px-2 py-2">Einheit</th><th className="w-36 px-2 py-2 text-right">Einheitspreis (€)</th><th className="w-32 px-2 py-2 text-right">Gesamt</th></tr></thead>
+          <thead className="border-b border-border bg-surface text-left text-xs text-ink-3"><tr><th className="px-2 py-2">OZ</th><th className="px-2 py-2">Leistung</th><th className="px-2 py-2 text-right">Menge</th><th className="px-2 py-2">Einheit</th><th className="w-36 px-2 py-2 text-right">Einheitspreis (€)</th><th className="w-32 px-2 py-2 text-right">Gesamt</th></tr></thead>
           <tbody>
             {shown.map((i) => {
               const head = i.sectionId !== lastSec ? sec.get(i.sectionId ?? "") : undefined; lastSec = i.sectionId;

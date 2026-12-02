@@ -5,7 +5,7 @@ import { can } from "@/lib/permissions";
 import { loadInvoiceDetail, invoiceChecks } from "@/modules/invoices/service";
 import { invoiceReviewHints, AI_PROVIDER_LABEL } from "@/modules/ai/provider";
 import { AppError } from "@/lib/errors";
-import { Alert, Badge, DemoBadge, Input, PageHeader, Panel, Textarea } from "@/components/ui";
+import { Alert, Badge, DemoBadge, Input, PageHeader, Panel, Textarea, buttonClass } from "@/components/ui";
 import { StatusBadge } from "@/components/status";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { decideInvoiceAction, recordPaymentAction, cancelInvoiceAction } from "@/app/actions/contracts";
@@ -21,9 +21,10 @@ const STAGES = [
   { stage: "payment_release", from: "commercially_approved", label: "Zahlungsfreigabe", perm: "invoice.release_payment" },
 ] as const;
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ fehler?: string }> }) {
   const u = await requireUser();
   const { id } = await params;
+  const { fehler } = await searchParams;
   let side: "issuer" | "recipient";
   try { ({ side } = await loadInvoiceForUser(u, id)); } catch (e) { if (e instanceof AppError) notFound(); throw e; }
   const d = await loadInvoiceDetail(id);
@@ -44,6 +45,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
         breadcrumb={[{ href: side === "issuer" ? "/app/rechnungen?sicht=ausgang" : "/app/rechnungen?sicht=eingang", label: "Rechnungen" }, ...(d.contract ? [{ href: `/app/auftraege/${d.contract.id}`, label: d.contract.number }] : [])]}
         badges={<><StatusBadge status={inv.status} />{inv.isDemo && <DemoBadge />}{inv.finalSha256 && <Badge tone="info">festgeschrieben</Badge>}</>}
         actions={!draft && <PrintButton />} />
+      {fehler && <Alert tone="bad">{fehler}</Alert>}
       {draft ? (
         <InvoiceDraftEditor invoice={{ id: inv.id, type: inv.type as "progress" | "final", servicePeriodStart: inv.servicePeriodStart, servicePeriodEnd: inv.servicePeriodEnd }}
           lines={d.items.map((l) => ({ id: l.id, contractItemId: l.contractItemId, ordinal: l.ordinal, shortText: l.shortText, unit: l.unit, contractQuantity: l.contractQuantity, previousQuantity: l.previousQuantity, cumulativeQuantity: l.cumulativeQuantity, unitPriceCents: l.unitPriceCents, cumulativeNetCents: l.cumulativeNetCents }))}
@@ -117,7 +119,13 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               </Panel>
             )}
             {inv.correctsInvoiceId && <p className="text-sm"><Link className="text-brand hover:underline" href={`/app/rechnungen/${inv.correctsInvoiceId}`}>Zur stornierten Rechnung</Link></p>}
-            <Panel title="E-Rechnung (XRechnung/ZUGFeRD)"><p className="text-sm text-ink-2">Export als strukturierte E-Rechnung: <Badge>noch nicht verfügbar</Badge></p></Panel>
+            <Panel title="E-Rechnung und Buchhaltung">
+              {inv.recipientOrgId ? (<>
+                <a href={`/api/rechnungen/${inv.id}/xrechnung`} className={buttonClass("secondary", "sm")} download>XRechnung (XML) herunterladen</a>
+                <p className="mt-2 text-xs text-ink-3">Strukturierte E-Rechnung nach EN 16931 / XRechnung 3.0 ({inv.type === "final" ? "Schlussrechnung, Typ 877" : inv.type === "cancellation" ? "Storno, Typ 384" : "Bau-Abschlagsrechnung, Typ 875"}). ZUGFeRD/PDF: <Badge>noch nicht verfügbar</Badge></p>
+              </>) : <p className="text-sm text-ink-2">E-Rechnung nur für Empfänger auf der Plattform: <Badge>noch nicht verfügbar</Badge></p>}
+              <p className="mt-2 text-xs text-ink-3">DATEV-Export für den Monat unter <Link className="text-brand hover:underline" href="/app/buchhaltung">Buchhaltung & Exporte</Link>.</p>
+            </Panel>
           </div>
         </div>
       )}

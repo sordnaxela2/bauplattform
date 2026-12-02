@@ -34,3 +34,27 @@ Positionen aus Regeln tragen `quantitySource = "estimated"`, importierte `extrac
 ## Veröffentlichen
 `publishDraftAction` erzeugt in einer Transaktion: Projekt (falls neu), Ausschreibung mit fortlaufender Nummer
 (`number_sequences`), Pakete, LV-Bezug, Dokumente, Einladungen und Audit-Eintrag. Der Entwurf wird `converted`.
+
+## Auftrag vor Registrierung (Gäste)
+Route `/auftrag-erstellen` (Code: `src/app/(public)/auftrag-erstellen`, `src/modules/guest/service.ts`). Wie bei
+Handwerkerportalen üblich (MyHammer, Check24 Profis, Bark, Thumbtack) kommt die Anmeldung erst ganz am Ende.
+
+1. **Leistung**: Suche, Kategorien oder „Mit KI beschreiben“ (Freitext → Leistungen, Antworten, Termin, Ort als KI-Vorschlag)
+2. **Details**: Fragenkatalog aus der DB; KI-Vorschläge müssen bestätigt werden
+3. **Beschreibung**: Titel, Text (Kontaktdaten werden blockiert), bis zu 6 Fotos/PDF (Magic-Byte-Prüfung, 10 MB)
+4. **Termin**, 5. **Ort** (PLZ, Ort, optional Straße, Immobilien- und Vorhabenart)
+6. **Abschicken**: Zusammenfassung, dann Konto anlegen (privat/gewerblich) oder anmelden. Optional direkt einstellen
+   (Standardbedingungen, 14 Tage Angebotsfrist) oder nur als Entwurf ins Konto übernehmen.
+
+Einstiege: Startseiten-Suche und „Beliebte Leistungen“, `/leistungen` und `/leistungen/[gewerk]` (mit PLZ-Feld),
+Kopfzeile, Einmal-Links aus Claude/ChatGPT (`/auftrag-erstellen/fortsetzen/[code]`, siehe [AI_ASSISTANTS.md](AI_ASSISTANTS.md)).
+Der Gastentwurf liegt in `guest_drafts`, erreichbar nur über ein zufälliges Cookie-Token (Hash in der DB), 30 Tage gültig.
+## Zusammenführung mit der Mac-Version
+Die Mac-Version hatte eine zweite öffentliche Strecke (eine Frage pro Bildschirm, nur im Browser gespeichert).
+Übernommen wurde eine Strecke, der serverseitig gespeicherte Gastentwurf (oben), weil MCP-Übergabelinks, Gewerke-Seiten
+und Tests darauf aufbauen. Aus der Mac-Version übernommen:
+- **„Lieber mit Ihrem eigenen ChatGPT oder Claude?“** im Reiter „Mit KI beschreiben“: Anleitung kopieren, im eigenen
+  Assistenten beantworten, Ergebnisblock `BAUPLATTFORM-AUFTRAG {…}` einfügen. Der Block wird serverseitig gelesen
+  (`parseOwnAiResult`), nur bekannte Leistungen und Werte, Kontaktdaten entfernt, Antworten bereinigt und als KI-Vorschlag markiert.
+- **Direktanfrage** `?betrieb=<slug>` aus dem Betriebsprofil: der Entwurf lädt beim Abschicken nur diesen Betrieb ein.
+- **Profi-Modus** `?modus=professional` (LV-Import) führt zur Registrierung bzw. in den Konto-Assistenten.

@@ -30,7 +30,7 @@ zod, jose (Session-Cookie `bp_session`), bcryptjs, decimal.js, exceljs, recharts
 
 ## Struktur
 - `src/db/schema.ts` – Datenmodell, `src/db/catalog.ts` – Gewerke/Fragen-Katalog (Seed-Quelle)
-- `src/modules/<domäne>/service.ts` – Fachlogik (boq, tenders, bids, contracts, invoices, controlling, reporting, documents, ai, matching, questionnaire)
+- `src/modules/<domäne>/service.ts` – Fachlogik (boq, tenders, bids, contracts, invoices, exports, controlling, reporting, documents, ai, matching, questionnaire)
 - `src/app/actions/*.ts` – Server Actions, Muster `withActor(fn, meldung)` → `ActionResult`
 - `src/app/app/**` – angemeldeter Bereich, `src/app/(public)/**` – öffentliche Seiten, `src/app/api/**` – Downloads/Exporte
 - `src/components/forms.tsx` – `ActionForm`, `ActionButton`; `redirectTo` ist ein String, `{data}` wird ersetzt

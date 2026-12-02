@@ -66,6 +66,7 @@ export const users = pgTable("users", {
   id: id(),
   email: text("email").notNull(),
   name: text("name").notNull(),
+  phone: text("phone"),
   passwordHash: text("password_hash"),
   isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
   isDemo: boolean("is_demo").notNull().default(false),
@@ -98,6 +99,9 @@ export const organizations = pgTable("organizations", {
   capacityNote: text("capacity_note"),
   availableFrom: date("available_from"),
   verification: verificationStatus("verification").notNull().default("unverified"),
+  /** Kontakt für Rechnungen (E-Rechnung: Verkäuferkontakt BG-6 bzw. elektronische Adresse BT-34/BT-49). */
+  email: text("email"),
+  phone: text("phone"),
   isDemo: boolean("is_demo").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("org_slug_uq").on(t.slug), index("org_kind_idx").on(t.kind)]);
@@ -311,6 +315,44 @@ export const tenderDrafts = pgTable("tender_drafts", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 }, (t) => [index("draft_org_idx").on(t.organizationId)]);
+
+/**
+ * Auftrag vor Registrierung (wie bei Handwerkerportalen): Besucher stellen ihren Bedarf ohne Konto zusammen.
+ * Zugriff nur über ein zufälliges Token im httpOnly-Cookie (gespeichert wird nur der Hash).
+ * Bei Registrierung/Anmeldung wird der Gastentwurf in einen normalen Entwurf der Organisation übernommen.
+ */
+export const guestDrafts = pgTable("guest_drafts", {
+  id: id(),
+  tokenHash: text("token_hash").notNull(),
+  step: text("step").notNull().default("leistung"),
+  data: jsonb("data").$type<Record<string, unknown>>().notNull().default({}),
+  source: text("source"), // Einstieg: startseite, gewerk, kategorie, ki, direkt
+  status: text("status").notNull().default("open"), // open | claimed
+  /** Einmal-Link zur Übergabe an den Browser (z. B. aus Claude/ChatGPT erstellt); nur Hash gespeichert. */
+  handoffHash: text("handoff_hash"),
+  handoffExpiresAt: timestamp("handoff_expires_at", { withTimezone: true }),
+  claimedDraftId: uuid("claimed_draft_id").references(() => tenderDrafts.id, { onDelete: "set null" }),
+  claimedByUserId: uuid("claimed_by_user_id").references(() => users.id, { onDelete: "set null" }),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+}, (t) => [uniqueIndex("guest_token_uq").on(t.tokenHash), index("guest_expires_idx").on(t.expiresAt)]);
+
+/**
+ * Persönliche Zugangsschlüssel für externe KI-Assistenten (Claude, ChatGPT) über den MCP-Server.
+ * Nur der Hash wird gespeichert; der Schlüssel wird einmalig angezeigt. Rechte = Rolle des Nutzers in der Organisation.
+ */
+export const apiTokens = pgTable("api_tokens", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  prefix: text("prefix").notNull(),
+  tokenHash: text("token_hash").notNull(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("api_token_hash_uq").on(t.tokenHash), index("api_token_user_idx").on(t.userId)]);
 
 /** Antwort auf eine gewerkspezifische Frage, inkl. Herkunft des Werts. */
 export const tenderResponses = pgTable("tender_responses", {
@@ -809,8 +851,9 @@ export const auditLogs = pgTable("audit_logs", {
 
 export const aiRequests = pgTable("ai_requests", {
   id: id(),
-  organizationId: uuid("organization_id").notNull(),
-  userId: uuid("user_id").notNull(),
+  organizationId: uuid("organization_id"), // leer bei Gästen (Auftrag vor Registrierung)
+  userId: uuid("user_id"),
+  guestDraftId: uuid("guest_draft_id"),
   feature: text("feature").notNull(),
   provider: text("provider").notNull(), // "anthropic" | "mock"
   model: text("model"),
@@ -836,3 +879,95 @@ export const numberSequences = pgTable("number_sequences", {
   key: text("key").notNull(), // "invoice:2026", "tender", "contract"
   lastValue: integer("last_value").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.organizationId, t.key] })]);
+
+// ---------------------------------------------------------------- Buchhaltung, Exporte & Steuern
+/**
+ * Buchhaltungs-Einstellungen je Organisation (DATEV-Export).
+ * Kontenvorschläge sind Voreinstellungen und müssen mit der Steuerberatung abgestimmt werden.
+ */
+export const accountingSettings = pgTable("accounting_settings", {
+  organizationId: uuid("organization_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+  consultantNo: integer("consultant_no"), // DATEV Beraternummer
+  clientNo: integer("client_no"), // DATEV Mandantennummer
+  fiscalYearStartMonth: integer("fiscal_year_start_month").notNull().default(1),
+  accountLength: integer("account_length").notNull().default(4),
+  chartOfAccounts: text("chart_of_accounts").notNull().default("SKR03"), // SKR03 | SKR04
+  /** Aufwandskonto für Eingangsrechnungen (z. B. Fremdleistungen bzw. Herstellungskosten). */
+  expenseAccount: text("expense_account").notNull().default("3100"),
+  /** Erlöskonto für Ausgangsrechnungen. */
+  revenueAccount: text("revenue_account").notNull().default("8400"),
+  /** Bauträger mit steuerfreien Verkäufen (§ 4 Nr. 9a UStG) haben oft keinen Vorsteuerabzug. */
+  inputVatDeductible: boolean("input_vat_deductible").notNull().default(true),
+  buInputVat: text("bu_input_vat").notNull().default("9"),
+  buInput13b: text("bu_input_13b").notNull().default("94"),
+  buOutputVat: text("bu_output_vat").notNull().default("3"),
+  buOutput13b: text("bu_output_13b").notNull().default("46"),
+  firstCreditorNo: integer("first_creditor_no").notNull().default(70000),
+  firstDebtorNo: integer("first_debtor_no").notNull().default(10000),
+  /** Kostenstellen je Projekt (KOST1), Schlüssel = projectId. */
+  projectCostCenters: jsonb("project_cost_centers").notNull().default({}),
+  /** Leitweg-ID/Käuferreferenz (BT-10) für eingehende E-Rechnungen an diese Organisation. */
+  buyerReference: text("buyer_reference"),
+  /** Rechnungskontakt (Pflicht in XRechnung: Name, Telefon, E-Mail). */
+  invoiceContactName: text("invoice_contact_name"),
+  invoiceContactPhone: text("invoice_contact_phone"),
+  invoiceContactEmail: text("invoice_contact_email"),
+  updatedAt: updatedAt(),
+});
+
+/** Kreditoren-/Debitorennummern der Geschäftspartner, stabil über alle Exporte. */
+export const partnerAccounts = pgTable("partner_accounts", {
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  partnerOrgId: uuid("partner_org_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // creditor | debtor
+  accountNo: integer("account_no").notNull(),
+  createdAt: createdAt(),
+}, (t) => [primaryKey({ columns: [t.organizationId, t.partnerOrgId, t.kind] }), uniqueIndex("partner_account_no_uq").on(t.organizationId, t.accountNo)]);
+
+/** Protokoll erzeugter Exportdateien (GoBD: nachvollziehbar, mit Prüfsumme). */
+export const exportRuns = pgTable("export_runs", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // datev | sepa | xrechnung
+  periodFrom: date("period_from"),
+  periodTo: date("period_to"),
+  fileName: text("file_name").notNull(),
+  sha256: text("sha256").notNull(),
+  recordCount: integer("record_count").notNull().default(0),
+  totalCents: cents("total_cents").notNull().default(0),
+  invoiceIds: jsonb("invoice_ids").notNull().default([]),
+  createdById: uuid("created_by_id").references(() => users.id),
+  createdAt: createdAt(),
+}, (t) => [index("export_runs_org_idx").on(t.organizationId, t.kind)]);
+
+/** Freistellungsbescheinigungen nach § 48b EStG (Bauabzugsteuer). */
+export const taxExemptionCertificates = pgTable("tax_exemption_certificates", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  certificateNo: text("certificate_no").notNull(),
+  taxOffice: text("tax_office").notNull(),
+  validFrom: date("valid_from").notNull(),
+  validUntil: date("valid_until").notNull(),
+  createdById: uuid("created_by_id").references(() => users.id),
+  createdAt: createdAt(),
+}, (t) => [index("tax_exemption_org_idx").on(t.organizationId)]);
+
+// ---------------------------------------------------------------- Öffentliche API
+/**
+ * API-Schlüssel je Organisation (Präfix "bpk_"). Gespeichert wird nur der SHA-256-Hash;
+ * der Klartext wird genau einmal bei der Erstellung angezeigt.
+ */
+export const apiKeys = pgTable("api_keys", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  keyPrefix: text("key_prefix").notNull(), // erste Zeichen zur Wiedererkennung, z. B. "bpk_Ab12Cd"
+  keyHash: text("key_hash").notNull(),
+  scopes: jsonb("scopes").notNull().default([]), // read:projects | read:tenders | read:bids | read:invoices
+  createdById: uuid("created_by_id").references(() => users.id),
+  createdAt: createdAt(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("api_key_hash_uq").on(t.keyHash), index("api_key_org_idx").on(t.organizationId)]);
+
