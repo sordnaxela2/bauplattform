@@ -17,6 +17,7 @@ export const PERMISSIONS = {
   "financing.manage": "Finanzierung und Mittelabrufe verwalten",
   "org.manage": "Organisation und Mitglieder verwalten",
   "accounting.export": "Buchhaltungsexporte erstellen (DATEV, SEPA, E-Rechnung) und Buchhaltung einstellen",
+  "api.manage": "API-Schlüssel für die Anbindung eigener Systeme verwalten",
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;

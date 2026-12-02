@@ -908,3 +908,22 @@ export const taxExemptionCertificates = pgTable("tax_exemption_certificates", {
   createdById: uuid("created_by_id").references(() => users.id),
   createdAt: createdAt(),
 }, (t) => [index("tax_exemption_org_idx").on(t.organizationId)]);
+
+// ---------------------------------------------------------------- Öffentliche API
+/**
+ * API-Schlüssel je Organisation (Präfix "bpk_"). Gespeichert wird nur der SHA-256-Hash;
+ * der Klartext wird genau einmal bei der Erstellung angezeigt.
+ */
+export const apiKeys = pgTable("api_keys", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  keyPrefix: text("key_prefix").notNull(), // erste Zeichen zur Wiedererkennung, z. B. "bpk_Ab12Cd"
+  keyHash: text("key_hash").notNull(),
+  scopes: jsonb("scopes").notNull().default([]), // read:projects | read:tenders | read:bids | read:invoices
+  createdById: uuid("created_by_id").references(() => users.id),
+  createdAt: createdAt(),
+  lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+}, (t) => [uniqueIndex("api_key_hash_uq").on(t.keyHash), index("api_key_org_idx").on(t.organizationId)]);

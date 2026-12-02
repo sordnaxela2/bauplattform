@@ -43,6 +43,8 @@ Stand: 02.12.2026. Legende: ✅ fertig und getestet · 🟡 teilweise · ⛔ in 
 | SEPA-Überweisungsdatei (pain.001.001.09) | ✅ `/app/zahlungen` |
 | Bankanbindung (EBICS/FinTS), Zahlungsabgleich CAMT | ⛔ |
 | Bauabzugsteuer: Freistellungsbescheinigung § 48b, Prüfung je Rechnung, SEPA-Sperre | ✅ (Einbehalt/Anmeldung ⛔) |
+| Öffentliche API v1 (lesend): Projekte, Ausschreibungen, Angebote nach Zeitraum, Rechnungen, XRechnung; Schlüssel je Organisation | ✅ `/api/v1`, `/app/api-zugang`, siehe `API.md` |
+| Webhooks, schreibende API | ⛔ |
 | Mittelabrufe und Finanzierungen anlegen | 🟡 Tabellen und Anzeige vorhanden, Anlage ⛔ |
 | Mitglieder einladen, Rollen ändern | ⛔ |
 | Bewertungen | ⛔ |
