@@ -333,6 +333,10 @@ async function main() {
   await inviteOrganization(jonas, t2e.id, brandt.org.id, "recommended", 88);
   await bid(brandt.actor, t2e.id, [0.98, 1.06]);
 
+  // Nummernkreise an manuell vergebene Demo-Nummern angleichen (sonst Kollision bei neuen Ausschreibungen)
+  await pg`insert into number_sequences (organization_id, key, last_value)
+    select organization_id, 'tender', max(substring(number from '[0-9]+$')::int) from tenders group by organization_id
+    on conflict (organization_id, key) do update set last_value = greatest(number_sequences.last_value, excluded.last_value)`;
   const counts = await pg`select (select count(*) from boq_items) items, (select count(*) from tenders) tenders, (select count(*) from bids) bids, (select count(*) from invoices) invoices`;
   console.log("Seed fertig:", counts[0]);
   console.log(`Demo-Login: anna.bauer@demo.bau / ${DEMO_PASSWORD} (Auftraggeber), info@schneider.demo.bau (Handwerker), kredit@musterbank.demo.bau (Bank), admin@demo.bau (Admin)`);

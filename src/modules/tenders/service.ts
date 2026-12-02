@@ -132,16 +132,19 @@ export async function draftCompleteness(actor: Actor, draftId: string) {
   add({ key: "property", label: "Immobilienart", ok: !!data.propertyType, weight: 5, severity: "required" });
   add({ key: "trades", label: "Gewerk(e) gewählt", ok: !!data.tradeIds?.length, weight: 10, severity: "required" });
   let openQuestions = 0, unknown = 0, missingRequired = 0, sensitiveUnknown = 0;
+  const missingLabels: string[] = [];
   for (const tid of data.tradeIds ?? []) {
     const qn = await loadQuestionnaire(tid);
     const a = data.answers?.[tid] ?? {};
-    missingRequired += validateAnswers(qn.questions, a).length;
+    const issues = validateAnswers(qn.questions, a);
+    missingRequired += issues.length;
+    for (const i of issues) missingLabels.push(`„${qn.questions.find((q) => q.key === i.key)?.label ?? i.key}“: ${i.message}`);
     for (const q of qn.questions) {
       if (a[q.key] === "__unknown__") { unknown++; if (q.technicalSensitive) sensitiveUnknown++; }
       else if (a[q.key] === undefined) openQuestions++;
     }
   }
-  add({ key: "questions", label: "Pflichtfragen beantwortet", ok: missingRequired === 0, weight: 15, severity: "required", hint: missingRequired ? `${missingRequired} Pflichtangabe(n) fehlen.` : undefined });
+  add({ key: "questions", label: "Pflichtfragen beantwortet", ok: missingRequired === 0, weight: 15, severity: "required", hint: missingRequired ? missingLabels.slice(0, 4).join(" ") : undefined });
   add({ key: "unknowns", label: "Technische Anforderungen geklärt", ok: sensitiveUnknown === 0, weight: 5, severity: "recommended", hint: sensitiveUnknown ? `${sensitiveUnknown} technische Angabe(n) „noch nicht bekannt“. Bieter werden darauf hingewiesen.` : undefined });
   const p = data.project ?? {};
   const projectOk = data.projectMode === "existing" ? !!data.projectId : !!(p.name && p.postalCode && p.city);

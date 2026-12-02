@@ -13,7 +13,12 @@ import { canViewTenderDetails } from "@/modules/tenders/access";
  * Hochgeladene Dateien gelten als nicht vertrauenswürdig: Typ wird über Magic Bytes geprüft (nicht nur Endung),
  * Dateien werden nie inline als HTML ausgeliefert und nie ausgeführt.
  */
-const ROOT = path.resolve(process.env.STORAGE_DIR ?? "./storage");
+const ROOT = path.resolve(/*turbopackIgnore: true*/ process.env.STORAGE_DIR ?? "./storage");
+/** Speicherpfad; Schlüssel werden nur serverseitig erzeugt (orgId/zufälliges Token), Traversal ausgeschlossen. */
+function fullPath(key: string) {
+  if (!/^[0-9a-f-]{36}(\/[A-Za-z0-9_-]+)?$/.test(key)) throw new Error("Ungültiger Speicherschlüssel");
+  return path.join(/*turbopackIgnore: true*/ ROOT, key);
+}
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 const SIGNATURES: { mime: string; ext: string[]; test: (b: Buffer) => boolean }[] = [
@@ -55,8 +60,8 @@ export async function storeUpload(actor: Actor, file: File, target: { draftId?: 
   const buf = Buffer.from(await file.arrayBuffer());
   const mime = detectType(file.name, buf);
   const key = `${actor.orgId}/${randomToken()}`;
-  await mkdir(path.join(ROOT, actor.orgId), { recursive: true });
-  await writeFile(path.join(ROOT, key), buf);
+  await mkdir(fullPath(actor.orgId), { recursive: true });
+  await writeFile(fullPath(key), buf);
   return db.transaction(async (tx) => {
     const [doc] = await tx.insert(schema.documents).values({
       organizationId: actor.orgId, draftId: target.draftId ?? null, projectId: target.projectId ?? null, tenderId: target.tenderId ?? null,
@@ -89,6 +94,6 @@ export async function readDocumentForOrg(orgId: string, documentId: string) {
   const [{ v }] = await db.select({ v: max(schema.documentVersions.version) }).from(schema.documentVersions).where(eq(schema.documentVersions.documentId, doc.id));
   const ver = await db.query.documentVersions.findFirst({ where: and(eq(schema.documentVersions.documentId, doc.id), eq(schema.documentVersions.version, v ?? 1)) });
   if (!ver) throw notFound();
-  const buf = await readFile(path.join(ROOT, ver.storageKey));
+  const buf = await readFile(fullPath(ver.storageKey));
   return { doc, ver, buf };
 }

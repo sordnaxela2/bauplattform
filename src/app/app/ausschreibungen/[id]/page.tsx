@@ -52,7 +52,7 @@ export default async function TenderDetail({ params, searchParams }: { params: P
           {Number(bids) > 0 && <LinkButton href={`/app/ausschreibungen/${t.id}/preisspiegel`}>Preisspiegel ({bids})</LinkButton>}
           {manage && t.status === "published" && <ActionButton action={closeBiddingAction.bind(null, t.id)} size="md" confirm="Angebotsphase vorzeitig beenden? Bieter können danach nichts mehr ändern.">Angebotsphase beenden</ActionButton>}
           {contract && <LinkButton href={`/app/auftraege/${contract.id}`}>Zum Auftrag {contract.number}</LinkButton>}
-          {manage && t.draftId && <ActionButton action={duplicateTenderAction.bind(null, t.id)} size="md" redirectTo={(d) => `/app/neu/${d}`}>Duplizieren</ActionButton>}
+          {manage && t.draftId && <ActionButton action={duplicateTenderAction.bind(null, t.id)} size="md" redirectTo="/app/neu/{data}">Duplizieren</ActionButton>}
         </>} />
       {sp.neu && <Alert tone="ok" title={t.status === "draft" ? "Als Entwurf angelegt" : "Veröffentlicht"}>{t.status === "draft" ? "Die Ausschreibung ist noch nicht sichtbar. Sie können das LV weiter bearbeiten und dann veröffentlichen." : "Die Ausschreibung ist jetzt für Anbieter sichtbar. Einladungs-E-Mails liegen im Postausgang (Demo, kein Versand)."}</Alert>}
       <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">

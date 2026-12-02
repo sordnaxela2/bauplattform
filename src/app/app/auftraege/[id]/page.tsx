@@ -37,7 +37,7 @@ export default async function ContractPage({ params, searchParams }: { params: P
         breadcrumb={[{ href: side === "client" ? "/app/auftraege" : "/app/auftraege?sicht=ausfuehrung", label: "Aufträge" }]}
         badges={<><StatusBadge status={c.status} />{c.isDemo && <DemoBadge />}</>}
         actions={side === "contractor" && can(u.role, "invoice.create") && (draft ? <Link href={`/app/rechnungen/${draft.id}`} className="inline-flex h-9 items-center rounded-md bg-brand px-4 text-sm font-medium text-white">Rechnungsentwurf öffnen</Link>
-          : <ActionButton variant="primary" size="md" action={createInvoiceAction.bind(null, c.id)} redirectTo={(iid) => `/app/rechnungen/${iid}`}>Abschlagsrechnung erstellen</ActionButton>)} />
+          : <ActionButton variant="primary" size="md" action={createInvoiceAction.bind(null, c.id)} redirectTo="/app/rechnungen/{data}">Abschlagsrechnung erstellen</ActionButton>)} />
       {sp.neu && <Alert tone="ok" title="Auftrag vergeben">Der Vertrag wurde als Version 1 gespeichert (unveränderbar, mit Prüfsumme). Der Auftragnehmer wurde in der Plattform benachrichtigt.</Alert>}
       <div className="grid grid-cols-2 gap-4 rounded-lg border border-border bg-surface p-4 md:grid-cols-5">
         <Stat label="Ursprünglicher Auftrag" value={formatEUR(c.originalNetCents)} />

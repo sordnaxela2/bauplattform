@@ -36,7 +36,7 @@ export default async function Projects() {
       )}
       {can(u.role, "project.manage") && (
         <Panel title="Neues Projekt anlegen">
-          <ActionForm action={createProjectAction} redirectTo={(id) => `/app/projekte/${id}`} className="grid gap-3 md:grid-cols-4">
+          <ActionForm action={createProjectAction} redirectTo="/app/projekte/{data}" className="grid gap-3 md:grid-cols-4">
             <label className="text-sm md:col-span-2">Projektname<Input name="name" required /></label>
             <label className="text-sm">Art<Select name="projectKind">{PROJECT_KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>
             <label className="text-sm">Immobilie<Select name="propertyType">{PROPERTY_TYPES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></label>

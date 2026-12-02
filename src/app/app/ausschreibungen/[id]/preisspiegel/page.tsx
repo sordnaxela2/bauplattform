@@ -61,7 +61,7 @@ export default async function PriceComparison({ params, searchParams }: { params
               {canAward && bid.status === "submitted" && (
                 <details className="mt-3 rounded-md border border-border">
                   <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-brand">Auftrag an {org.name} vergeben …</summary>
-                  <ActionForm action={awardAction.bind(null, bid.id)} redirectTo={(cid) => `/app/auftraege/${cid}?neu=1`} className="space-y-2 px-3 pb-3">
+                  <ActionForm action={awardAction.bind(null, bid.id)} redirectTo="/app/auftraege/{data}?neu=1" className="space-y-2 px-3 pb-3">
                     <label className="block text-xs font-medium" htmlFor={`note-${bid.id}`}>Vergabevermerk (Pflicht) – Begründung der Entscheidung</label>
                     <Textarea id={`note-${bid.id}`} name="awardNote" rows={3} required minLength={10} defaultValue={tot.rank === 1 && !tot.incomplete ? "Wirtschaftlichstes vollständiges Angebot; Einheitspreise geprüft, keine wesentlichen Vorbehalte." : ""} />
                     <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="rc13b" /> Steuerschuldnerschaft des Leistungsempfängers (§ 13b UStG)</label>

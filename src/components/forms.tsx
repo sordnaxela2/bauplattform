@@ -10,10 +10,10 @@ export function SubmitButton({ children, variant = "primary", size = "md", class
   return <Button type="submit" disabled={pending} variant={variant} size={size} className={className}>{pending ? pendingText ?? "Bitte warten …" : children}</Button>;
 }
 
-/** Formular für Server Actions mit ActionResult: zeigt Fehler/Erfolg an, optional Redirect. */
+/** Formular für Server Actions mit ActionResult: zeigt Fehler/Erfolg an, optional Redirect ("{data}" wird durch das Ergebnis ersetzt). */
 export function ActionForm({ action, children, className, onDone, redirectTo, resetOnSuccess, successMessage }: {
   action: (fd: FormData) => Promise<ActionResult<unknown>>; children: ReactNode; className?: string; onDone?: (r: ActionResult<unknown>) => void;
-  redirectTo?: string | ((data: unknown) => string); resetOnSuccess?: boolean; successMessage?: string;
+  redirectTo?: string; resetOnSuccess?: boolean; successMessage?: string;
 }) {
   const router = useRouter();
   const ref = useRef<HTMLFormElement>(null);
@@ -23,7 +23,7 @@ export function ActionForm({ action, children, className, onDone, redirectTo, re
     onDone?.(state);
     if (state.ok) {
       if (resetOnSuccess) ref.current?.reset();
-      if (redirectTo) router.push(typeof redirectTo === "function" ? redirectTo(state.data) : redirectTo);
+      if (redirectTo) router.push(redirectTo.replace("{data}", encodeURIComponent(String(state.data ?? ""))));
       else router.refresh();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -38,7 +38,7 @@ export function ActionForm({ action, children, className, onDone, redirectTo, re
 }
 
 /** Kleiner Aktionsknopf (ein Klick → Server Action), mit Fehleranzeige und optionaler Bestätigung. */
-export function ActionButton({ action, children, variant = "secondary", size = "sm", confirm, redirectTo }: { action: () => Promise<ActionResult<unknown>>; children: ReactNode; variant?: "primary" | "secondary" | "danger" | "success" | "ghost"; size?: "sm" | "md"; confirm?: string; redirectTo?: string | ((d: unknown) => string) }) {
+export function ActionButton({ action, children, variant = "secondary", size = "sm", confirm, redirectTo }: { action: () => Promise<ActionResult<unknown>>; children: ReactNode; variant?: "primary" | "secondary" | "danger" | "success" | "ghost"; size?: "sm" | "md"; confirm?: string; redirectTo?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function ActionButton({ action, children, variant = "secondary", size = "
     const r = await action();
     setBusy(false); setAsk(false);
     if (!r.ok) setErr(r.error);
-    else if (redirectTo) router.push(typeof redirectTo === "function" ? redirectTo(r.data) : redirectTo);
+    else if (redirectTo) router.push(redirectTo.replace("{data}", encodeURIComponent(String(r.data ?? ""))));
     else router.refresh();
   };
   return (
