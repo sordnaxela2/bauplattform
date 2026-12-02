@@ -23,6 +23,8 @@ import { draftCompleteness, generateDraftBoq, publishDraft, type DraftData } fro
 
 export const GUEST_TTL_DAYS = 30;
 export const GUEST_MAX_FILES = 6;
+/** Höchstzahl Leistungen je Auftrag (Pakete wie „Planung Neubau“ umfassen bis zu 7). */
+export const GUEST_MAX_TRADES = 12;
 export const GUEST_MAX_FILE_BYTES = 10 * 1024 * 1024;
 /** Gäste dürfen nur Fotos und PDFs hochladen (keine Office-/CAD-Dateien vor der Registrierung). */
 const GUEST_MIME = ["application/pdf", "image/png", "image/jpeg", "image/webp"];
@@ -50,6 +52,8 @@ export type GuestData = {
   files?: GuestFile[];
   /** Schritte mit KI-Vorschlägen, die der Nutzer noch nicht bestätigt hat. */
   aiPending?: string[];
+  /** Bei mehreren Leistungen: je Leistung eigene Angebote („single“) oder alles als Paket an einen Anbieter („package“). */
+  award?: "single" | "package";
   /** Direktanfrage aus einem Betriebsprofil: nur dieser Betrieb wird eingeladen. Wird nur serverseitig gesetzt. */
   direct?: { orgId: string; name: string };
 };
@@ -76,7 +80,7 @@ async function requireOpen(token: string | undefined | null) {
   return g;
 }
 
-const ALLOWED_KEYS: (keyof GuestData)[] = ["tradeIds", "answers", "sources", "aiPrompt", "job", "timing", "place", "aiPending"];
+const ALLOWED_KEYS: (keyof GuestData)[] = ["tradeIds", "answers", "sources", "aiPrompt", "job", "timing", "place", "aiPending", "award"];
 
 /** Autosave. Übernimmt nur bekannte Abschnitte; Antworten werden auf die gewählten Gewerke beschränkt. */
 export async function saveGuestDraft(token: string, patch: Partial<GuestData>, step?: string) {
@@ -84,11 +88,12 @@ export async function saveGuestDraft(token: string, patch: Partial<GuestData>, s
   const clean: Partial<GuestData> = {};
   for (const k of ALLOWED_KEYS) if (k in patch) (clean as Record<string, unknown>)[k] = patch[k];
   if (clean.tradeIds) {
-    if (!Array.isArray(clean.tradeIds) || clean.tradeIds.length > 5) throw invalid("Bitte höchstens 5 Leistungen auswählen.");
+    if (!Array.isArray(clean.tradeIds) || clean.tradeIds.length > GUEST_MAX_TRADES) throw invalid(`Bitte höchstens ${GUEST_MAX_TRADES} Leistungen auswählen.`);
     const valid = await db.select({ id: schema.trades.id }).from(schema.trades).where(and(inArray(schema.trades.id, clean.tradeIds.length ? clean.tradeIds : ["00000000-0000-0000-0000-000000000000"]), eq(schema.trades.active, true)));
     clean.tradeIds = clean.tradeIds.filter((id) => valid.some((v) => v.id === id));
   }
   if (clean.job) clean.job = { title: clean.job.title?.slice(0, 140), description: clean.job.description?.slice(0, 5000) };
+  if (clean.award && clean.award !== "single" && clean.award !== "package") delete clean.award;
   if (clean.aiPrompt) clean.aiPrompt = clean.aiPrompt.slice(0, 4000);
   if (clean.aiPending) clean.aiPending = clean.aiPending.filter((x) => (GUEST_STEPS as readonly string[]).includes(x));
   if (clean.place?.postalCode && !/^\d{0,5}$/.test(clean.place.postalCode)) throw invalid("Bitte eine fünfstellige Postleitzahl angeben.");
@@ -161,7 +166,7 @@ const STEP_LABELS: Record<GuestStep, string> = { leistung: "Leistung", fragen: "
 export async function applyAiDraft(token: string, s: { tradeIds: string[]; answers: Record<string, Answers>; title?: string; description?: string; timing?: string; postalCode?: string; city?: string; propertyType?: string; projectKind?: string }, prompt: string) {
   const g = await requireOpen(token);
   const d = g.data as GuestData;
-  const tradeIds = Array.from(new Set([...(d.tradeIds ?? []), ...s.tradeIds])).slice(0, 5);
+  const tradeIds = Array.from(new Set([...(d.tradeIds ?? []), ...s.tradeIds])).slice(0, GUEST_MAX_TRADES);
   const answers = { ...(d.answers ?? {}) };
   const sources = { ...(d.sources ?? {}) };
   let filled = 0;
@@ -233,7 +238,7 @@ export async function guestToDraftData(gd: GuestData, opts: { termsConfirmed: bo
   return {
     projectKind: gd.place?.projectKind || (trades.length > 1 ? "sanierung" : "einzelgewerk"),
     propertyType: gd.place?.propertyType || "sonstige",
-    projectMode: "new", scope: trades.length > 1 ? "multi" : "single",
+    projectMode: "new", scope: trades.length > 1 ? (gd.award === "package" ? "gc" : "multi") : "single",
     tradeIds: gd.tradeIds, answers, sources: gd.sources, aiPrompt: gd.aiPrompt,
     project: {
       name: title.slice(0, 140), description: gd.job?.description, postalCode: gd.place?.postalCode, city: gd.place?.city?.trim(), street: gd.place?.street?.trim() || null,

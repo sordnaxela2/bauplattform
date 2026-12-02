@@ -58,3 +58,8 @@ und Tests darauf aufbauen. Aus der Mac-Version übernommen:
   (`parseOwnAiResult`), nur bekannte Leistungen und Werte, Kontaktdaten entfernt, Antworten bereinigt und als KI-Vorschlag markiert.
 - **Direktanfrage** `?betrieb=<slug>` aus dem Betriebsprofil: der Entwurf lädt beim Abschicken nur diesen Betrieb ein.
 - **Profi-Modus** `?modus=professional` (LV-Import) führt zur Registrierung bzw. in den Konto-Assistenten.
+
+## Leistungen bündeln und Planungsleistungen
+Siehe [PACKAGES_RESEARCH.md](PACKAGES_RESEARCH.md). Schritt 1 bietet Pakete, ganze Bereiche und Einzelauswahl (bis 12 Leistungen).
+Ab zwei Leistungen wählt der Nutzer „Einzeln je Leistung“ (je Leistung eine Ausschreibung) oder „Als Paket an einen Anbieter“
+(eine Ausschreibung, gemeinsames LV). Die Postleitzahl wird erst im Schritt „Ort“ abgefragt.

@@ -43,7 +43,8 @@ async function fillAfterQuestions(page: Page, city = "Köln") {
 test("Gast erstellt Auftrag über Gewerke-Seite und registriert sich erst am Ende", async ({ page }) => {
   await page.context().clearCookies();
   await page.goto("/leistungen/trockenbau");
-  await page.getByPlaceholder("Ihre PLZ").fill("50667");
+  // Keine Postleitzahl am Anfang: der Ort wird erst im Schritt „Ort“ abgefragt
+  await expect(page.getByPlaceholder("Ihre PLZ")).toHaveCount(0);
   await page.getByRole("button", { name: "Jetzt Auftrag beschreiben" }).click();
   await page.waitForURL(/\/auftrag-erstellen$/);
   // Leistung ist vorausgewählt, Start direkt bei den Detailfragen
@@ -139,4 +140,49 @@ test("Ergebnis aus eigenem ChatGPT/Claude einfügen und Direktanfrage aus dem Be
   await page.getByLabel("Ergebnis des KI-Assistenten").fill('{"leistungen":["gibt-es-nicht"]}');
   await page.getByRole("button", { name: "Übernehmen und prüfen" }).click();
   await expect(page.locator('p[role="alert"]').filter({ hasText: "konnte nicht gelesen werden" })).toBeVisible();
+});
+
+test("Leistungen bündeln: Paket wählen, Bereich ergänzen, als Paket an einen Anbieter vergeben", async ({ page }) => {
+  await page.context().clearCookies();
+  await page.goto("/auftrag-erstellen");
+  // Paket „Planung Umbau / Sanierung“ wählt vier Planungsleistungen auf einmal
+  await page.getByRole("button", { name: /^Planung Umbau \/ Sanierung/ }).click();
+  await expect(page.getByText("4 Leistungen gewählt")).toBeVisible();
+  for (const n of ["Architektur / Objektplanung", "Tragwerksplanung / Statik", "Brandschutzplanung", "Boden- und Schadstoffgutachten"]) {
+    await expect(page.getByRole("button", { name: `${n} entfernen` })).toBeVisible();
+  }
+  // Ganzer Bereich „Rohbau & Tragwerk“ dazu, dann wieder abwählen
+  await page.getByRole("button", { name: /^Rohbau & Tragwerk/ }).click();
+  await page.getByText("Ganzen Bereich „Rohbau & Tragwerk“ wählen").click();
+  await expect(page.getByRole("button", { name: "Rohbau entfernen" })).toBeVisible();
+  await page.getByText("Ganzen Bereich „Rohbau & Tragwerk“ wählen").click();
+  await expect(page.getByRole("button", { name: "Rohbau entfernen" })).toHaveCount(0);
+  await expect(page.getByText("4 Leistungen gewählt")).toBeVisible();
+  // Einzelne Leistung per Kästchen abwählen
+  await page.getByRole("button", { name: "Boden- und Schadstoffgutachten entfernen" }).click();
+  await expect(page.getByText("3 Leistungen gewählt")).toBeVisible();
+  // Vergabe als Paket
+  await page.getByRole("button", { name: /^Als Paket an einen Anbieter/ }).click();
+  await savedGuest(page)();
+  await next(page);
+  // Fragen je Leistung beantworten
+  for (const n of ["Architektur / Objektplanung", "Tragwerksplanung / Statik", "Brandschutzplanung"]) {
+    await page.getByRole("button", { name: new RegExp(`^${n.replace(/[/()]/g, "\\$&")} \\d+ %`) }).click();
+    await expect(page.getByRole("heading", { name: `Details: ${n}` })).toBeVisible();
+    await answerVisibleQuestions(page, savedGuest(page));
+  }
+  await next(page);
+  await fillAfterQuestions(page, "Köln");
+  await expect(page.getByText("Als Paket an einen Anbieter (eine Ausschreibung)")).toBeVisible();
+  const email = `paket-${Date.now()}@e2e.demo.bau`;
+  await page.getByLabel("Vor- und Nachname").fill("Paula Paket");
+  await page.getByLabel("E-Mail").fill(email);
+  await page.getByLabel("Passwort").fill("paket-passwort-123");
+  await page.getByText("Ich habe die Datenschutzhinweise gelesen").click();
+  await page.getByRole("button", { name: "Konto anlegen und Auftrag einstellen" }).click();
+  await page.waitForURL(/\/app\/ausschreibungen\/[0-9a-f-]{36}\?eingestellt=1/);
+  await expect(page.getByRole("heading", { name: /^Paket: Architektur \/ Objektplanung, Tragwerksplanung \/ Statik, Brandschutzplanung/ })).toBeVisible();
+  // Genau eine Ausschreibung entstanden
+  await page.goto("/app/ausschreibungen");
+  await expect(page.getByText("1 Ausschreibungen")).toBeVisible();
 });

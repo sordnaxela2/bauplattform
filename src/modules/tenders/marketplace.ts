@@ -11,7 +11,9 @@ export async function searchMarketplace(f: MarketFilters) {
     const t = await db.query.trades.findFirst({ where: eq(schema.trades.key, f.trade) });
     if (t) {
       const children = await db.select({ id: schema.trades.id }).from(schema.trades).where(eq(schema.trades.parentId, t.id));
-      conds.push(inArray(schema.tenders.tradeId, [t.id, ...children.map((c) => c.id)]));
+      const ids = [t.id, ...children.map((c) => c.id)];
+      // Paketausschreibungen erscheinen bei jeder enthaltenen Leistung
+      conds.push(or(inArray(schema.tenders.tradeId, ids), sql`${schema.tenders.packageTradeIds} ?| ${sql.raw(`array[${ids.map((i) => `'${i.replace(/[^0-9a-f-]/g, "")}'`).join(",")}]`)}`)!);
     }
   }
   if (f.q) conds.push(or(ilike(schema.tenders.title, `%${f.q}%`), ilike(schema.tenders.description, `%${f.q}%`))!);

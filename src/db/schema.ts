@@ -164,6 +164,17 @@ export const trades = pgTable("trades", {
   sortOrder: integer("sort_order").notNull().default(0),
 }, (t) => [uniqueIndex("trade_key_uq").on(t.key), index("trade_parent_idx").on(t.parentId)]);
 
+/** Fertige Leistungspakete (z. B. Badsanierung): mehrere Leistungen mit einem Klick wählen. */
+export const tradePackages = pgTable("trade_packages", {
+  id: id(),
+  key: text("key").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  tradeIds: jsonb("trade_ids").$type<string[]>().notNull().default([]),
+  active: boolean("active").notNull().default(true),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [uniqueIndex("trade_package_key_uq").on(t.key)]);
+
 export const organizationTrades = pgTable("organization_trades", {
   organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
   tradeId: uuid("trade_id").notNull().references(() => trades.id, { onDelete: "cascade" }),
@@ -374,6 +385,8 @@ export const tenders = pgTable("tenders", {
   number: text("number").notNull(),
   title: text("title").notNull(),
   description: text("description"),
+  /** Paketvergabe: alle Leistungen des Pakets (ein Anbieter für alles). Leer bei Einzelvergabe. */
+  packageTradeIds: jsonb("package_trade_ids").$type<string[]>().notNull().default([]),
   status: tenderStatus("status").notNull().default("draft"),
   visibility: tenderVisibility("visibility").notNull().default("public"),
   contractType: contractType("contract_type").notNull().default("unit_price"),

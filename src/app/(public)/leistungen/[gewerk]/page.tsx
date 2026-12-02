@@ -14,7 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ gewerk: s
   return { title: t ? `${t.name}: Auftrag kostenlos erstellen` : "Leistung" };
 }
 
-/** Landingpage je Leistung: PLZ eingeben und direkt mit den Fragen zum Auftrag beginnen (ohne Anmeldung). */
+/** Landingpage je Leistung: direkt mit den Fragen zum Auftrag beginnen (ohne Anmeldung); den Ort fragt der Assistent später. */
 export default async function ServicePage({ params }: { params: Promise<{ gewerk: string }> }) {
   const { gewerk } = await params;
   const t = await db.query.trades.findFirst({ where: and(eq(schema.trades.key, gewerk), eq(schema.trades.active, true)) });
@@ -35,9 +35,7 @@ export default async function ServicePage({ params }: { params: Promise<{ gewerk
           <form action="/auftrag-erstellen/start" method="get" className="mt-6 flex max-w-lg flex-col gap-2 sm:flex-row">
             <input type="hidden" name="gewerk" value={t.key} />
             <input type="hidden" name="quelle" value="gewerk" />
-            <label className="sr-only" htmlFor="plz">Postleitzahl</label>
-            <input id="plz" name="plz" inputMode="numeric" pattern="\d{5}" maxLength={5} placeholder="Ihre PLZ" className="h-11 rounded-md border border-border-strong bg-surface px-3 text-[15px] outline-none focus:border-brand sm:w-36" />
-            <button type="submit" className={buttonClass("primary", "lg", "sm:flex-1")}>Jetzt Auftrag beschreiben</button>
+            <button type="submit" className={buttonClass("primary", "lg")}>Jetzt Auftrag beschreiben</button>
           </form>
           <p className="mt-2 text-xs text-ink-3">Kostenlos und unverbindlich. Ein Konto brauchen Sie erst zum Abschicken.</p>
         </div>

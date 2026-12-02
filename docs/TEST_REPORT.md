@@ -65,3 +65,7 @@ Branch `integration/zusammenfuehrung`: Hauptstand + API/Exporte (PR 1) + Auftrag
 - Nach frischem `npm run db:reset`: Typecheck sauber, Build sauber, Unit 43/43, E2E 22/22; nach Einarbeitung der Mac-Version: Unit 46/46, E2E 23/23 (Desktop und Mobil, ohne horizontalen Überlauf).
 - Hinweis: `tests/e2e/exports.spec.ts` legt feste Testdaten an (z. B. Freistellungsbescheinigung „E2E-4711“) und ist nur nach
   einem Datenbank-Reset wiederholbar.
+
+## Pakete, Planungsleistungen, PLZ später (02.12.2026)
+Nach `npm run db:reset`: Typecheck und Build sauber, Unit 46/46, E2E 24/24 (neu: Paket wählen, Bereich wählen/abwählen,
+Paketvergabe erzeugt genau eine Ausschreibung „Paket: …“; Leistungsseite ohne PLZ-Feld).
