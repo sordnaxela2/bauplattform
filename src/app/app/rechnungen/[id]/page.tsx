@@ -5,7 +5,7 @@ import { can } from "@/lib/permissions";
 import { loadInvoiceDetail, invoiceChecks } from "@/modules/invoices/service";
 import { invoiceReviewHints, AI_PROVIDER_LABEL } from "@/modules/ai/provider";
 import { AppError } from "@/lib/errors";
-import { Alert, Badge, DemoBadge, Input, PageHeader, Panel, Textarea } from "@/components/ui";
+import { Alert, Badge, DemoBadge, Input, PageHeader, Panel, Textarea, buttonClass } from "@/components/ui";
 import { StatusBadge } from "@/components/status";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { decideInvoiceAction, recordPaymentAction, cancelInvoiceAction } from "@/app/actions/contracts";
@@ -13,6 +13,8 @@ import { formatEUR, formatQty, centsToInput } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import { INVOICE_TYPES } from "@/lib/labels";
 import { InvoiceDraftEditor, PrintButton } from "./InvoiceClient";
+import { Download } from "lucide-react";
+import { xrechnungForInvoice } from "@/modules/einvoice/service";
 
 export const metadata = { title: "Rechnung" };
 const STAGES = [
@@ -30,6 +32,7 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const inv = d.invoice;
   if (side === "recipient" && inv.status === "draft") notFound();
   const checks = inv.contractId ? await invoiceChecks(id) : [];
+  const xr = inv.status === "draft" ? { ok: false as const, missing: [] as string[] } : await xrechnungForInvoice(id);
   const steps = ((inv.calculation as { steps?: { label: string; cents: number }[] })?.steps) ?? [];
   const warnings = ((inv.calculation as { warnings?: string[] })?.warnings) ?? [];
   const pct = (q: string, c: string) => (Number(c) > 0 ? (Number(q) / Number(c)) * 100 : 0);
@@ -117,7 +120,20 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
               </Panel>
             )}
             {inv.correctsInvoiceId && <p className="text-sm"><Link className="text-brand hover:underline" href={`/app/rechnungen/${inv.correctsInvoiceId}`}>Zur stornierten Rechnung</Link></p>}
-            <Panel title="E-Rechnung (XRechnung/ZUGFeRD)"><p className="text-sm text-ink-2">Export als strukturierte E-Rechnung: <Badge>noch nicht verfügbar</Badge></p></Panel>
+            <Panel title="E-Rechnung (XRechnung 3.0, EN 16931)">
+              {xr.ok ? (
+                <div className="space-y-2 text-sm">
+                  <a href={`/api/rechnungen/${inv.id}/xrechnung`} className={buttonClass("secondary", "sm")}><Download className="h-4 w-4" /> XRechnung (CII-XML) herunterladen</a>
+                  <p className="text-xs text-ink-3">Strukturierte E-Rechnung nach § 14 UStG, Syntax UN/CEFACT CII. Abschläge werden periodengerecht abgebildet, die kumulative Herleitung steht als Bemerkung in der Datei. Für den Versand per E-Mail oder Peppol an den Empfänger: Die Plattform versendet nichts.</p>
+                </div>
+              ) : (
+                <div className="space-y-2 text-sm">
+                  <p className="text-ink-2">Für eine gültige E-Rechnung fehlen noch:</p>
+                  <ul className="list-disc pl-5 text-warn">{xr.missing.map((m) => <li key={m}>{m}</li>)}</ul>
+                  {side === "issuer" && <Link href="/app/profil" className="text-brand hover:underline">Im Unternehmensprofil ergänzen</Link>}
+                </div>
+              )}
+            </Panel>
           </div>
         </div>
       )}

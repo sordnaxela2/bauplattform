@@ -98,6 +98,9 @@ export const organizations = pgTable("organizations", {
   capacityNote: text("capacity_note"),
   availableFrom: date("available_from"),
   verification: verificationStatus("verification").notNull().default("unverified"),
+  /** Kontakt für Rechnungen (E-Rechnung: Verkäuferkontakt BG-6 bzw. elektronische Adresse BT-34/BT-49). */
+  email: text("email"),
+  phone: text("phone"),
   isDemo: boolean("is_demo").notNull().default(false),
   createdAt: createdAt(),
 }, (t) => [uniqueIndex("org_slug_uq").on(t.slug), index("org_kind_idx").on(t.kind)]);
@@ -265,6 +268,9 @@ export const projects = pgTable("projects", {
   startDate: date("start_date"),
   endDate: date("end_date"),
   budgetCents: cents("budget_cents"),
+  /** MaBV § 3 Abs. 1: Voraussetzungen für die Fälligkeit von Käuferraten (projektbezogen). */
+  buildingPermitOn: date("building_permit_on"),
+  encumbranceReleaseOn: date("encumbrance_release_on"),
   isDemo: boolean("is_demo").notNull().default(false),
   createdById: uuid("created_by_id").references(() => users.id),
   createdAt: createdAt(),
@@ -836,3 +842,112 @@ export const numberSequences = pgTable("number_sequences", {
   key: text("key").notNull(), // "invoice:2026", "tender", "contract"
   lastValue: integer("last_value").notNull().default(0),
 }, (t) => [primaryKey({ columns: [t.organizationId, t.key] })]);
+
+// ---------------------------------------------------------------- Buchhaltung & Exporte
+/** DATEV-Stammdaten je Organisation (Berater-/Mandantennummer, Kontenrahmen, Aufwandskonten). */
+export const accountingSettings = pgTable("accounting_settings", {
+  organizationId: uuid("organization_id").primaryKey().references(() => organizations.id, { onDelete: "cascade" }),
+  chartOfAccounts: text("chart_of_accounts").notNull().default("SKR03"), // SKR03 | SKR04
+  consultantNo: integer("consultant_no"),
+  clientNo: integer("client_no"),
+  accountLength: integer("account_length").notNull().default(4),
+  fiscalYearStartMonth: integer("fiscal_year_start_month").notNull().default(1),
+  expenseAccount: text("expense_account"),
+  expenseAccount13b: text("expense_account_13b"),
+  revenueAccount: text("revenue_account"),
+  revenueAccount13b: text("revenue_account_13b"),
+  firstCreditorNo: integer("first_creditor_no").notNull().default(70001),
+  firstDebtorNo: integer("first_debtor_no").notNull().default(10001),
+  updatedAt: updatedAt(),
+});
+
+/** Kreditoren-/Debitorennummer je Geschäftspartner (wird beim ersten Export fortlaufend vergeben). */
+export const partnerAccounts = pgTable("partner_accounts", {
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  partnerOrgId: uuid("partner_org_id").notNull().references(() => organizations.id),
+  kind: text("kind").notNull(), // creditor | debtor
+  accountNo: integer("account_no").notNull(),
+}, (t) => [primaryKey({ columns: [t.organizationId, t.partnerOrgId, t.kind] }), uniqueIndex("partner_account_no_uq").on(t.organizationId, t.kind, t.accountNo)]);
+
+/** Exportprotokoll (DATEV, SEPA, E-Rechnung): was wurde wann von wem exportiert. */
+export const exportBatches = pgTable("export_batches", {
+  id: id(),
+  organizationId: uuid("organization_id").notNull().references(() => organizations.id, { onDelete: "cascade" }),
+  kind: text("kind").notNull(), // datev | sepa | xrechnung | excel
+  periodFrom: date("period_from"),
+  periodTo: date("period_to"),
+  itemCount: integer("item_count").notNull().default(0),
+  totalCents: cents("total_cents").notNull().default(0),
+  fileName: text("file_name").notNull(),
+  sha256: text("sha256").notNull(),
+  createdById: uuid("created_by_id").notNull().references(() => users.id),
+  createdAt: createdAt(),
+});
+
+// ---------------------------------------------------------------- Bauträger-Vertrieb (MaBV)
+export const unitStatus = pgEnum("unit_status", ["available", "reserved", "sold"]);
+
+/** Verkaufseinheit (Wohnung, Gewerbe, Stellplatz) eines Bauträgerprojekts mit Käufer und Kaufvertrag. */
+export const salesUnits = pgTable("sales_units", {
+  id: id(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  label: text("label").notNull(), // z. B. "WE 03"
+  unitType: text("unit_type").notNull().default("wohnung"), // wohnung | gewerbe | stellplatz | sonstiges
+  floor: text("floor"),
+  areaM2: numeric("area_m2", { precision: 10, scale: 2 }),
+  rooms: numeric("rooms", { precision: 4, scale: 1 }),
+  listPriceCents: cents("list_price_cents"),
+  status: unitStatus("status").notNull().default("available"),
+  buyerName: text("buyer_name"),
+  buyerEmail: text("buyer_email"),
+  buyerAddress: text("buyer_address"),
+  buyerIsConsumer: boolean("buyer_is_consumer").notNull().default(true),
+  /** Kaufpreis laut notariellem Vertrag (inkl. Sonderwünsche, die Teil des Vertrags sind). */
+  purchasePriceCents: cents("purchase_price_cents"),
+  contractSignedOn: date("contract_signed_on"),
+  notary: text("notary"),
+  deedNo: text("deed_no"), // UR-Nr.
+  /** MaBV § 3 Abs. 1 Nr. 2: Auflassungsvormerkung eingetragen am. */
+  priorityNoticeOn: date("priority_notice_on"),
+  /** § 650m Abs. 2 BGB: Sicherheit 5 % bei Verbrauchern (Einbehalt von der ersten Rate oder Bürgschaft). */
+  consumerSecurity: text("consumer_security").notNull().default("withhold"), // withhold | guarantee | none
+  note: text("note"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  createdAt: createdAt(),
+}, (t) => [index("sales_unit_project_idx").on(t.projectId), uniqueIndex("sales_unit_label_uq").on(t.projectId, t.label)]);
+
+/** Bautenstand nach MaBV § 3 Abs. 2 je Projekt; mehrere Bauabschnitte werden zu höchstens 7 Raten gebündelt. */
+export const mabvMilestones = pgTable("mabv_milestones", {
+  id: id(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  code: text("code").notNull(),
+  label: text("label").notNull(),
+  shareBp: integer("share_bp").notNull(), // Anteil am Kaufpreis in Basispunkten (30 % = 3000)
+  installmentNo: integer("installment_no").notNull(), // 1–7
+  reachedOn: date("reached_on"),
+  confirmedBy: text("confirmed_by"), // Bauleiter / Sachverständiger
+  evidenceDocumentId: uuid("evidence_document_id"),
+  sortOrder: integer("sort_order").notNull().default(0),
+}, (t) => [uniqueIndex("mabv_ms_uq").on(t.projectId, t.code)]);
+
+export const buyerInvoiceStatus = pgEnum("buyer_invoice_status", ["issued", "partially_paid", "paid", "cancelled"]);
+
+/** Zahlungsaufforderung an einen Käufer (eine MaBV-Rate). Beträge festgeschrieben bei Erstellung. */
+export const buyerPaymentRequests = pgTable("buyer_payment_requests", {
+  id: id(),
+  unitId: uuid("unit_id").notNull().references(() => salesUnits.id, { onDelete: "cascade" }),
+  installmentNo: integer("installment_no").notNull(),
+  number: text("number").notNull(),
+  shareBp: integer("share_bp").notNull(),
+  grossCents: cents("gross_cents").notNull(), // Rate laut Plan
+  securityWithheldCents: cents("security_withheld_cents").notNull().default(0), // § 650m BGB
+  amountCents: cents("amount_cents").notNull(), // angeforderter Betrag
+  issuedOn: date("issued_on").notNull(),
+  dueOn: date("due_on").notNull(),
+  milestones: jsonb("milestones").$type<{ code: string; label: string; reachedOn: string }[]>().notNull().default([]),
+  status: buyerInvoiceStatus("status").notNull().default("issued"),
+  paidCents: cents("paid_cents").notNull().default(0),
+  lastPaidOn: date("last_paid_on"),
+  createdById: uuid("created_by_id").notNull().references(() => users.id),
+  createdAt: createdAt(),
+}, (t) => [uniqueIndex("buyer_req_uq").on(t.unitId, t.installmentNo)]);

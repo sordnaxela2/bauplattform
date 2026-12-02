@@ -15,6 +15,8 @@ import { awardBid, createChangeOrder, decideChangeOrder } from "../src/modules/c
 import { createProgressInvoice, updateInvoiceDraft, submitInvoice, decideInvoice, recordPayment } from "../src/modules/invoices/service";
 import { inviteOrganization, createProject } from "../src/modules/tenders/service";
 import { quantityFromPercent } from "../src/modules/invoices/calc";
+import { createMabvPlan, issueInstallment, recordBuyerPayment, saveUnit, setMilestoneReached, setProjectPrerequisites } from "../src/modules/sales/service";
+import { CERT_48B } from "../src/lib/labels";
 
 export const DEMO_PASSWORD = "demo1234";
 
@@ -74,16 +76,19 @@ type OrgSeed = { name: string; slug: string; kind: "client" | "contractor" | "bo
 async function org(o: OrgSeed) {
   const c = centroidForPostalCode(o.postalCode);
   const [row] = await db.insert(schema.organizations).values({
-    name: o.name, slug: o.slug, kind: o.kind, clientType: o.clientType ?? null, city: o.city, postalCode: o.postalCode, street: o.street ?? null, legalForm: o.legalForm ?? "GmbH",
+    name: o.name, slug: o.slug, kind: o.kind, clientType: o.clientType ?? null, city: o.city, postalCode: o.postalCode, street: o.street ?? (o.kind === "contractor" || o.kind === "both" ? `Gewerbestraße ${o.slug.length + 3}` : null), legalForm: o.legalForm ?? "GmbH",
     lat: c ? String(c[0] + between(-0.05, 0.05)) : null, lng: c ? String(c[1] + between(-0.05, 0.05)) : null, employeeCount: o.employees ?? null, serviceRadiusKm: o.radius ?? null,
     minOrderCents: o.min ?? null, maxOrderCents: o.max ?? null, verification: o.verified ? "verified" : "unverified", description: o.desc ?? null,
     vatId: `DE${Math.floor(100000000 + rnd() * 899999999)}`, iban: "DE02 1203 0000 0000 2020 51", bic: "BYLADEM1001", isDemo: true, availableFrom: "2026-01-01",
+    email: `rechnung@${o.slug}.demo.bau`, phone: `0${o.postalCode.slice(0, 3)} ${String(Math.floor(100000 + rnd() * 899999))}`,
   }).returning();
   for (const t of o.trades ?? []) await db.insert(schema.organizationTrades).values({ organizationId: row.id, tradeId: await tradeId(t) });
   if (o.kind === "contractor" || o.kind === "both") {
     await db.insert(schema.certifications).values([
       { organizationId: row.id, kind: "Versicherung", title: "Betriebshaftpflicht 5 Mio. €", validUntil: "2027-12-31", verified: !!o.verified },
       { organizationId: row.id, kind: "Qualifikation", title: "Eintragung Handwerksrolle", verified: !!o.verified },
+      // Bauabzugsteuer: nur geprüfte Betriebe haben eine (Demo-)Freistellungsbescheinigung – die anderen zeigen den Hinweis auf 15 % Einbehalt
+      ...(o.verified ? [{ organizationId: row.id, kind: CERT_48B, title: `Sicherheitsnr. DEMO-${o.slug.slice(0, 6).toUpperCase()}`, validUntil: "2027-06-30", verified: false }] : []),
     ]);
     await db.insert(schema.referenceProjects).values([
       { organizationId: row.id, title: "Mehrfamilienhaus, 24 WE", city: o.city, year: 2025, volumeCents: Math.round(between(80000, 400000)) * 100 },
@@ -332,6 +337,44 @@ async function main() {
   const t2e = await tenderWithBoq(jonas, p2.id, "elektro", "Elektrosanierung 14 Wohnungen – Rüttenscheider Höfe", expand(elTpl, 90, ["– WE 1", "– WE 2", "– WE 3", "– WE 4", "– WE 5", "– WE 6", "– WE 7", "– WE 8", "– WE 9", "– WE 10", "– WE 11", "– WE 12", "– WE 13", "– WE 14", "– Allgemein"]), { visibility: "mixed", deadlineDays: 12 });
   await inviteOrganization(jonas, t2e.id, brandt.org.id, "recommended", 88);
   await bid(brandt.actor, t2e.id, [0.98, 1.06]);
+
+  // ------------------------------------------------------------------ Bauträger-Vertrieb (MaBV) und Buchhaltung
+  console.log("Seed: Vertrieb MaBV und Buchhaltungseinstellungen …");
+  await db.insert(schema.accountingSettings).values([
+    { organizationId: rheinwerk.id, chartOfAccounts: "SKR03", consultantNo: 1234567, clientNo: 10001 },
+    { organizationId: schneider.org.id, chartOfAccounts: "SKR03", consultantNo: 7654321, clientNo: 20001 },
+  ]);
+  await setProjectPrerequisites(anna, p1.id, { buildingPermitOn: "2026-01-15", encumbranceReleaseOn: "2026-01-20" });
+  await createMabvPlan(anna, p1.id);
+  const ms = await db.select().from(schema.mabvMilestones).where(eq(schema.mabvMilestones.projectId, p1.id));
+  const reach = async (code: string, on: string) => setMilestoneReached(anna, ms.find((m) => m.code === code)!.id, on, "Markus Klein (Bauleitung)");
+  await reach("erdarbeiten", "2026-02-20");
+  await reach("rohbau", "2026-10-30");
+  await reach("dach", "2026-11-20"); // Rate 3 noch nicht vollständig (Rohinstallationen offen)
+  const buyers = ["Familie Schröder", "Dr. Katrin Vogel", "Ahmet und Selin Yilmaz", "Thomas Richter", "Maria Lehmann", "Jan und Lea Koch", "Wohnbau Invest GmbH", "Sophie Wagner", "Michael Becker"];
+  for (let i = 1; i <= 13; i++) {
+    const area = Math.round(between(58, 118) * 10) / 10;
+    const price = Math.round((area * between(5600, 6400)) / 1000) * 100000; // auf volle 1.000 € gerundet
+    const buyer = buyers[i - 1];
+    const sold = i <= 9, reserved = i === 10 || i === 11;
+    const company = buyer?.includes("GmbH");
+    await saveUnit(anna, p1.id, null, {
+      label: `WE ${String(i).padStart(2, "0")}`, unitType: "wohnung", floor: i <= 3 ? "EG" : i <= 6 ? "1. OG" : i <= 9 ? "2. OG" : i <= 12 ? "3. OG" : "Staffel",
+      areaM2: String(area), rooms: String(area < 70 ? 2 : area < 95 ? 3 : 4), listPriceCents: price, status: sold ? "sold" : reserved ? "reserved" : "available",
+      buyerName: sold ? buyer : reserved ? "Interessent (Reservierung)" : null, buyerEmail: sold ? `kaeufer${i}@demo.bau` : null,
+      buyerAddress: sold ? `Musterweg ${i}, 40${200 + i} Düsseldorf` : null, buyerIsConsumer: !company, purchasePriceCents: sold ? price : null,
+      contractSignedOn: sold ? `2026-0${i <= 6 ? 1 : 2}-${String(10 + i).padStart(2, "0")}` : null, notary: sold ? "Notar Dr. Hansen, Düsseldorf (Demo)" : null, deedNo: sold ? `${100 + i}/2026` : null,
+      priorityNoticeOn: sold && i !== 9 ? "2026-02-25" : null, consumerSecurity: company ? "none" : i === 4 ? "guarantee" : "withhold", note: i === 2 ? "Sonderwunsch: bodentiefe Dusche (im Kaufpreis enthalten)" : null,
+    });
+  }
+  await issueInstallment(anna, p1.id, 1, { issuedOn: "2026-03-02", dueDays: 14 });
+  await issueInstallment(anna, p1.id, 2, { issuedOn: "2026-11-02", dueDays: 14 });
+  const breqs = await db.select().from(schema.buyerPaymentRequests).orderBy(asc(schema.buyerPaymentRequests.number));
+  for (const [i, r] of breqs.entries()) {
+    if (r.installmentNo === 1) await recordBuyerPayment(anna, r.id, r.amountCents, "2026-03-13");
+    else if (i % 3 === 0) await recordBuyerPayment(anna, r.id, r.amountCents, "2026-11-14");
+    else if (i % 3 === 1) await recordBuyerPayment(anna, r.id, Math.round(r.amountCents / 2), "2026-11-16");
+  }
 
   // Nummernkreise an manuell vergebene Demo-Nummern angleichen (sonst Kollision bei neuen Ausschreibungen)
   await pg`insert into number_sequences (organization_id, key, last_value)

@@ -3,7 +3,8 @@ import { db, schema } from "@/db";
 import { assertCan, type Actor } from "@/lib/actor";
 import { audit } from "@/lib/audit";
 import { invalid, notFound } from "@/lib/errors";
-import { normalizeQty } from "@/lib/money";
+import { normalizeQty, percentOf, formatEUR } from "@/lib/money";
+import { CERT_48B } from "@/lib/labels";
 import { nextNumber } from "@/lib/sequences";
 import { sha256, stableStringify } from "@/lib/hash";
 import { calculateInvoice, type InvoiceLineInput } from "./calc";
@@ -94,6 +95,32 @@ export async function updateInvoiceDraft(actor: Actor, invoiceId: string, patch:
   return calc;
 }
 
+/** Bagatellgrenze § 48 Abs. 2 Satz 1 Nr. 1 EStG (Gegenleistungen je Leistendem und Kalenderjahr). */
+export const BAUABZUG_LIMIT_CENTS = 500_000;
+export const BAUABZUG_BP = 1500;
+
+/**
+ * Bauabzugsteuer § 48 EStG aus Sicht des Leistungsempfängers: ohne gültige Freistellungsbescheinigung (§ 48b)
+ * sind 15 % der Gegenleistung (brutto) einzubehalten und anzumelden, außer die Bagatellgrenze wird nicht überschritten.
+ * Private Auftraggeber sind nicht betroffen (keine Unternehmer). Die Plattform behält nichts ein, sie weist nur hin.
+ */
+export async function withholdingCheck(inv: typeof schema.invoices.$inferSelect): Promise<{ level: "ok" | "warning" | "error"; message: string; withholdCents: number } | null> {
+  if (!inv.recipientOrgId || inv.type === "cancellation") return null;
+  const recipient = await db.query.organizations.findFirst({ where: eq(schema.organizations.id, inv.recipientOrgId) });
+  if (!recipient || recipient.clientType === "privat") return null;
+  const today = new Date().toISOString().slice(0, 10);
+  const certs = await db.select().from(schema.certifications).where(and(eq(schema.certifications.organizationId, inv.issuerOrgId), eq(schema.certifications.kind, CERT_48B)));
+  const valid = certs.find((c) => c.validUntil && c.validUntil >= today);
+  if (valid) return { level: "ok", message: `Freistellungsbescheinigung § 48b EStG hinterlegt, gültig bis ${new Date(valid.validUntil!).toLocaleDateString("de-DE")}${valid.title !== valid.kind ? ` (${valid.title})` : ""}. Echtheit bitte beim BZSt prüfen und Kopie aufbewahren.`, withholdCents: 0 };
+  const year = (inv.issueDate ?? today).slice(0, 4);
+  const all = await db.select({ id: schema.invoices.id, grossCents: schema.invoices.grossCents, issueDate: schema.invoices.issueDate }).from(schema.invoices)
+    .where(and(eq(schema.invoices.issuerOrgId, inv.issuerOrgId), eq(schema.invoices.recipientOrgId, inv.recipientOrgId), inArray(schema.invoices.status, COUNTING)));
+  const yearTotal = all.filter((x) => x.id !== inv.id && (x.issueDate ?? "").startsWith(year)).reduce((a, x) => a + x.grossCents, 0) + inv.grossCents;
+  const expired = certs.length > 0 ? " (hinterlegte Bescheinigung abgelaufen)" : "";
+  if (yearTotal <= BAUABZUG_LIMIT_CENTS) return { level: "ok", message: `Keine gültige Freistellungsbescheinigung${expired}, Gegenleistungen ${year} bisher ${formatEUR(yearTotal)} – Bagatellgrenze 5.000 € nicht überschritten.`, withholdCents: 0 };
+  return { level: "warning", withholdCents: percentOf(inv.grossCents, BAUABZUG_BP), message: `Bauabzugsteuer: Keine gültige Freistellungsbescheinigung § 48b EStG${expired}. Bei Zahlung 15 % = ${formatEUR(percentOf(inv.grossCents, BAUABZUG_BP))} einbehalten, bis zum 10. des Folgemonats beim Finanzamt des Leistenden anmelden und abführen (§ 48a EStG) – sonst Haftung.` };
+}
+
 /** Prüfungen beim Einreichen und bei der Rechnungsprüfung (automatischer Abgleich). */
 export async function invoiceChecks(invoiceId: string) {
   const inv = await db.query.invoices.findFirst({ where: eq(schema.invoices.id, invoiceId) });
@@ -122,6 +149,8 @@ export async function invoiceChecks(invoiceId: string) {
   const dups = dup.filter((d) => d.id !== inv.id);
   checks.push(dups.length ? { level: "warning", message: `Mögliches Duplikat: gleiche kumulierte Summe wie Rechnung ${dups[0].number}.` } : { level: "ok", message: "Kein Duplikat gefunden." });
   if (inv.periodNetCents <= 0) checks.push({ level: "warning", message: "Rechnungsbetrag ist null oder negativ." });
+  const w = await withholdingCheck(inv);
+  if (w) checks.push({ level: w.level, message: w.message });
   return checks;
 }
 

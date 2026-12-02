@@ -37,8 +37,16 @@ Stand: 02.12.2026. Legende: ✅ fertig und getestet · 🟡 teilweise · ⛔ in 
 | Gebündelte GU-Paketvergabe | ⛔ |
 | KI-Auswertung von Plänen | ⛔ |
 | GAEB DA XML | ⛔ |
-| E-Rechnung (XRechnung/ZUGFeRD) | ⛔ |
-| SEPA-Export / Bankanbindung | ⛔ |
+| E-Rechnung erzeugen: XRechnung 3.0 (CII) je Rechnung, Pflichtfeldprüfung | ✅ (nicht gegen KoSIT-Validator geprüft) |
+| E-Rechnung empfangen/einlesen, ZUGFeRD (PDF/A-3) | ⛔ |
+| DATEV-Buchungsstapel (EXTF 700) Eingangs-/Ausgangsrechnungen, Personenkonten, KOST1/KOST2 | ✅ (Testimport beim Steuerberater nötig) |
+| Rechnungsbuch (Excel), Exportprotokoll mit SHA-256 | ✅ |
+| SEPA-Überweisungsdatei pain.001.001.09 für freigegebene Rechnungen | ✅ (Bankanbindung/EBICS ⛔) |
+| Bauabzugsteuer § 48 EStG: Prüfung Freistellungsbescheinigung, Bagatellgrenze, 15 % Abzug in SEPA | ✅ (keine BZSt-Online-Abfrage) |
+| Nachweise im Profil (§ 48b, USt 1 TG, Unbedenklichkeit) mit Ablaufdatum | ✅ |
+| Bauträger-Vertrieb: Einheiten, Käufer, Kaufverträge, MaBV-Ratenplan (§ 3 Abs. 2), Voraussetzungen (§ 3 Abs. 1), § 650m-Einbehalt | ✅ |
+| Käufer-Zahlungsaufforderungen (druckbares Schreiben), Zahlungseingänge, Überfälligkeit, Excel | ✅ |
+| Sonderwünsche als eigener Vorgang, Abnahme Sonder-/Gemeinschaftseigentum | ⛔ |
 | Mittelabrufe und Finanzierungen anlegen | 🟡 Tabellen und Anzeige vorhanden, Anlage ⛔ |
 | Mitglieder einladen, Rollen ändern | ⛔ |
 | Bewertungen | ⛔ |

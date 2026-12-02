@@ -16,6 +16,8 @@ export const PERMISSIONS = {
   "controlling.view": "Baukostencontrolling einsehen",
   "financing.manage": "Finanzierung und Mittelabrufe verwalten",
   "org.manage": "Organisation und Mitglieder verwalten",
+  "sales.manage": "Bauträger-Vertrieb: Einheiten, Käufer, MaBV-Raten",
+  "accounting.export": "Buchhaltungsexporte (DATEV, SEPA, E-Rechnung) erstellen",
 } as const;
 
 export type Permission = keyof typeof PERMISSIONS;
@@ -29,12 +31,12 @@ export const ROLE_PERMISSIONS: Record<MemberRole, Permission[]> = {
   admin: ALL,
   project_manager: [
     "project.manage", "tender.manage", "tender.award", "bid.manage", "changeorder.create", "changeorder.decide",
-    "invoice.create", "invoice.approve.technical", "invoice.approve.commercial", "controlling.view", "financing.manage",
+    "invoice.create", "invoice.approve.technical", "invoice.approve.commercial", "controlling.view", "financing.manage", "sales.manage",
   ],
   site_manager: ["changeorder.create", "invoice.approve.technical", "controlling.view", "bid.manage", "invoice.create"],
   architect: ["tender.manage", "changeorder.decide", "invoice.approve.technical", "controlling.view"],
-  commercial: ["invoice.approve.commercial", "invoice.release_payment", "controlling.view", "financing.manage", "invoice.create"],
-  accountant: ["invoice.release_payment", "controlling.view", "invoice.create"],
+  commercial: ["invoice.approve.commercial", "invoice.release_payment", "controlling.view", "financing.manage", "invoice.create", "sales.manage", "accounting.export"],
+  accountant: ["invoice.release_payment", "controlling.view", "invoice.create", "accounting.export"],
   member: ["bid.manage", "changeorder.create", "invoice.create"],
   viewer: [],
 };

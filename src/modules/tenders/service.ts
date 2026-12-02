@@ -49,7 +49,7 @@ export type DraftData = {
     progressPayments?: boolean; discountPct?: string; discountDays?: number; retentionPct?: string; warrantyMonths?: number;
     insuranceRequirements?: string; qualificationRequirements?: string; otherTerms?: string; confirmed?: boolean;
   };
-  publication?: { mode?: "public" | "private" | "invited" | "network" | "mixed"; inviteEmails?: string; inviteRecommended?: boolean };
+  publication?: { mode?: "public" | "private" | "invited" | "network" | "mixed"; inviteEmails?: string; inviteRecommended?: boolean; /** Direktanfrage aus einem Betriebsprofil */ directOrgIds?: string[] };
   aiPrompt?: string;
   boqId?: string;
   boqGeneratedFor?: string; // Hash der Antworten, aus denen das LV generiert wurde
@@ -247,6 +247,7 @@ export async function publishDraft(actor: Actor, draftId: string, opts: { asDraf
   const emails = (data.publication?.inviteEmails ?? "").split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
   for (const tid of tenderIds) {
     if (emails.length) await inviteByEmail(actor, tid, emails);
+    for (const oid of data.publication?.directOrgIds ?? []) if (oid !== actor.orgId) await inviteOrganization(actor, tid, oid, "manual");
     if (data.publication?.inviteRecommended) {
       const rec = await recommendContractors(actor, tid);
       const top = rec.filter((r) => r.eligible).slice(0, 5);

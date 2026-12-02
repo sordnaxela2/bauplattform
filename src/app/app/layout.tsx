@@ -23,7 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   ] });
   if (k === "bank") nav.push({ group: "Bank", items: [{ href: "/app/bank", label: "Finanzierte Projekte" }] });
   if (user.isPlatformAdmin) nav.push({ group: "Administration", items: [{ href: "/app/admin", label: "Übersicht" }, { href: "/app/admin/gewerke", label: "Gewerke & Fragen" }, { href: "/app/admin/postausgang", label: "E-Mail-Postausgang" }, { href: "/app/admin/protokoll", label: "Systemprotokoll" }] });
-  nav.push({ group: "Konto", items: [{ href: "/app/profil", label: "Unternehmensprofil" }, { href: "/app/benachrichtigungen", label: "Benachrichtigungen" }] });
+  nav.push({ group: "Konto", items: [{ href: "/app/profil", label: "Unternehmensprofil" }, ...(k !== "bank" ? [{ href: "/app/buchhaltung", label: "Buchhaltung & Exporte" }] : []), { href: "/app/benachrichtigungen", label: "Benachrichtigungen" }] });
   const [{ unread }] = await db.select({ unread: sql<number>`count(*)` }).from(schema.notifications).where(and(eq(schema.notifications.organizationId, user.org.id), isNull(schema.notifications.readAt)));
 
   const sidebar = (

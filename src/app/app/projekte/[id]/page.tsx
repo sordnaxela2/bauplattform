@@ -37,6 +37,7 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
       <PageHeader title={project.name} subtitle={`${label(PROJECT_KINDS, project.projectKind)} · ${label(PROPERTY_TYPES, project.propertyType)} · ${project.street ?? ""} ${project.postalCode} ${project.city}`}
         breadcrumb={[{ href: "/app/projekte", label: "Projekte" }]} badges={project.isDemo ? <DemoBadge /> : undefined}
         actions={<>
+          <LinkButton href={`/app/projekte/${id}/vertrieb`} variant="secondary">Vertrieb & MaBV-Raten</LinkButton>
           <LinkButton href={`/app/neu?projekt=${id}`} variant="secondary">Gewerk ausschreiben</LinkButton>
           <a href={`/api/bankreport/${id}`} className={buttonClass("primary")}><Download className="h-4 w-4" /> Bankreport (Excel)</a>
         </>} />

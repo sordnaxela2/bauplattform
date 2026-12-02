@@ -2,11 +2,12 @@ import { asc, eq } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireUser } from "@/lib/authz";
 import { can } from "@/lib/permissions";
-import { Alert, Badge, Input, PageHeader, Panel, Textarea } from "@/components/ui";
-import { ActionForm, SubmitButton } from "@/components/forms";
-import { updateProfileAction } from "@/app/actions/account";
+import { Alert, Badge, Input, PageHeader, Panel, Select, Textarea } from "@/components/ui";
+import { ActionButton, ActionForm, SubmitButton } from "@/components/forms";
+import { updateProfileAction, addCertificationAction, deleteCertificationAction } from "@/app/actions/account";
+import { formatDate } from "@/lib/utils";
 import { centsToInput } from "@/lib/money";
-import { ORG_KIND } from "@/lib/labels";
+import { ORG_KIND, CERT_KINDS } from "@/lib/labels";
 
 export const metadata = { title: "Unternehmensprofil" };
 const ROLE: Record<string, string> = { owner: "Inhaber", admin: "Administrator", project_manager: "Projektleitung", site_manager: "Bauleitung", architect: "Architekt", commercial: "Kaufmännisch", accountant: "Buchhaltung", member: "Mitarbeiter", viewer: "Lesezugriff" };
@@ -20,6 +21,8 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
   const mine = new Set((await db.select().from(schema.organizationTrades).where(eq(schema.organizationTrades.organizationId, org.id))).map((t) => t.tradeId));
   const members = await db.select({ m: schema.organizationMembers, name: schema.users.name, email: schema.users.email }).from(schema.organizationMembers).innerJoin(schema.users, eq(schema.users.id, schema.organizationMembers.userId)).where(eq(schema.organizationMembers.organizationId, org.id));
   const edit = can(u.role, "org.manage");
+  const certs = contractor ? await db.select().from(schema.certifications).where(eq(schema.certifications.organizationId, org.id)).orderBy(asc(schema.certifications.kind)) : [];
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <div className="space-y-6">
       <PageHeader title="Unternehmensprofil" subtitle={`${ORG_KIND[org.kind]} · Verifizierung: ${org.verification === "verified" ? "geprüft" : "ungeprüft"}`} badges={org.verification === "verified" ? <Badge tone="ok">verifiziert</Badge> : undefined} />
@@ -43,8 +46,10 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
               <label className="text-sm">Steuernummer<Input name="taxNumber" defaultValue={org.taxNumber ?? ""} /></label>
               <label className="text-sm">IBAN<Input name="iban" defaultValue={org.iban ?? ""} /></label>
               <label className="text-sm">BIC<Input name="bic" defaultValue={org.bic ?? ""} /></label>
+              <label className="text-sm md:col-span-2">Rechnungs-E-Mail<Input name="email" type="email" defaultValue={org.email ?? ""} placeholder="rechnung@firma.de" /></label>
+              <label className="text-sm md:col-span-2">Telefon<Input name="phone" defaultValue={org.phone ?? ""} /></label>
             </div>
-            <p className="mt-2 text-xs text-ink-3">Steuernummer oder USt-IdNr. ist Pflichtangabe auf Rechnungen (§ 14 UStG).</p>
+            <p className="mt-2 text-xs text-ink-3">Steuernummer oder USt-IdNr. ist Pflichtangabe auf Rechnungen (§ 14 UStG). Für E-Rechnungen (XRechnung) zusätzlich Pflicht: E-Mail, Telefon und IBAN.</p>
           </Panel>
           {contractor && (<>
             <Panel title="Einsatzgebiet und Kapazität">
@@ -72,6 +77,25 @@ export default async function Profile({ searchParams }: { searchParams: Promise<
           {edit && <SubmitButton>Profil speichern</SubmitButton>}
         </fieldset>
       </ActionForm>
+      {contractor && (
+        <Panel title="Steuerliche Nachweise für Auftraggeber">
+          <p className="mb-3 text-sm text-ink-2">Auftraggeber, die Unternehmer sind, müssen ohne gültige Freistellungsbescheinigung 15 % Bauabzugsteuer einbehalten (§ 48 EStG). Hinterlegen Sie Ihre Nachweise, damit sie bei der Rechnungsprüfung berücksichtigt werden. Auftraggeber prüfen die Echtheit selbst beim Bundeszentralamt für Steuern.</p>
+          {certs.length > 0 && (
+            <ul className="mb-3 divide-y divide-border text-sm">{certs.map((c) => {
+              const expired = !!c.validUntil && c.validUntil < today;
+              return <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><span><b className="font-medium">{c.kind}</b>{c.title !== c.kind && <span className="text-ink-3"> · {c.title}</span>}<span className={`block text-xs ${expired ? "text-bad" : "text-ink-3"}`}>gültig bis {formatDate(c.validUntil)}{expired && " – abgelaufen"}</span></span>{edit && <ActionButton variant="ghost" confirm="Nachweis entfernen?" action={deleteCertificationAction.bind(null, c.id)}>entfernen</ActionButton>}</li>;
+            })}</ul>
+          )}
+          {edit && (
+            <ActionForm action={addCertificationAction} resetOnSuccess className="grid gap-2 md:grid-cols-4">
+              <label className="text-xs md:col-span-2">Art<Select name="kind">{CERT_KINDS.map((k) => <option key={k}>{k}</option>)}</Select></label>
+              <label className="text-xs">Gültig bis<Input type="date" name="validUntil" required /></label>
+              <label className="text-xs">Sicherheits-/Aktenzeichen<Input name="title" placeholder="optional" /></label>
+              <div><SubmitButton size="sm">Nachweis hinzufügen</SubmitButton></div>
+            </ActionForm>
+          )}
+        </Panel>
+      )}
       <Panel title="Mitglieder">
         <ul className="divide-y divide-border text-sm">{members.map(({ m, name, email }) => <li key={m.userId} className="flex justify-between py-2"><span>{name} <span className="text-ink-3">{email}</span></span><Badge>{ROLE[m.role] ?? m.role}</Badge></li>)}</ul>
         <p className="mt-2 text-xs text-ink-3">Weitere Mitglieder einladen und Rollen ändern: <Badge>noch nicht verfügbar</Badge>. Zertifikate und Referenzen pflegen: <Badge>noch nicht verfügbar</Badge> (Anzeige im öffentlichen Profil aus Demodaten).</p>
