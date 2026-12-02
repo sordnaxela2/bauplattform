@@ -3,17 +3,18 @@
 /* Designsystem-Tokens – siehe docs/DESIGN_SYSTEM.md */
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Neutrale, leicht kühle Grautöne: ruhige Flächen, wenig Kontrastsprünge */
-  --color-bg: #fafafa;
+  --color-bg: #f6f5f1;
   --color-surface: #ffffff;
-  --color-subtle: #f4f4f5;
-  --color-border: #e8e8eb;
-  --color-border-strong: #d4d4d8;
-  --color-ink: #111113;
-  --color-ink-2: #52525b;
-  --color-ink-3: #8a8a93;
+  --color-subtle: #efede7;
+  --color-border: #e4e1d9;
+  --color-border-strong: #cfcbc0;
+  --color-ink: #17171a;
+  --color-ink-2: #4f4d48;
+  --color-ink-3: #85827a;
 
   /* Eine Akzentfarbe, sparsam eingesetzt */
   --color-brand: #2453e0;
@@ -30,10 +31,10 @@
   --color-info-soft: #eaf5f8;
   --color-highlight: #f5b301;
 
-  --radius-sm: 8px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
 
   --shadow-xs: 0 1px 2px rgb(16 16 20 / 0.04);
   --shadow-card: 0 1px 2px rgb(16 16 20 / 0.04), 0 2px 8px -2px rgb(16 16 20 / 0.05);
@@ -43,6 +44,7 @@
 html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.55; font-feature-settings: "cv11", "ss01"; }
 h1, h2, h3 { letter-spacing: -0.015em; }
+h1, h2, .font-display { font-family: var(--font-display); font-variation-settings: "wdth" 88; letter-spacing: -0.02em; }
 :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
 .tabular { font-variant-numeric: tabular-nums; }
 ::selection { background: #d9e3fc; }

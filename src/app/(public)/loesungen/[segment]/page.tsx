@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { buttonClass } from "@/components/ui";
+import { Photo } from "@/components/Photo";
+
+const PHOTO: Record<string, string> = { auftraggeber: "bauherr", handwerker: "handwerk", architekten: "planung", banken: "bank" };
 import { AudienceBank, AudienceClient, AudienceContractor, AudiencePlanner } from "@/components/illustrations";
 
 const ICON = { auftraggeber: AudienceClient, handwerker: AudienceContractor, architekten: AudiencePlanner, banken: AudienceBank } as const;
@@ -42,18 +45,18 @@ export default async function Solution({ params }: { params: Promise<{ segment: 
           </nav>
           <div className="grid items-center gap-8 md:grid-cols-[1fr_auto]">
             <div>
-              <h1 className="max-w-2xl text-[30px] font-semibold leading-tight tracking-[-0.02em] md:text-[40px]">{c.title}</h1>
+              <h1 className="max-w-2xl text-[32px] font-bold leading-[1.05] md:text-[46px]">{c.title}</h1>
               <p className="mt-3 max-w-xl text-[16px] text-ink-2">{c.lead}</p>
               <Link href={c.cta[1]} className={buttonClass("primary", "lg", "mt-7")}>{c.cta[0]}</Link>
             </div>
-            <Icon className="hidden h-40 w-40 md:block" />
+            <Photo name={PHOTO[segment]} alt={c.title} className="aspect-[3/2] w-full rounded-lg md:w-[420px]" fallback={<Icon className="hidden h-40 w-40 md:block" />} />
           </div>
         </div>
       </section>
       <section className="mx-auto max-w-5xl px-4 py-14 md:px-6">
-        <dl className="grid gap-4 sm:grid-cols-2">{c.points.map(([t, d], i) => (
-          <div key={t} className="rounded-lg border border-border bg-surface p-6 shadow-card">
-            <span className="grid h-8 w-8 place-items-center rounded-md bg-brand-soft text-[13px] font-semibold text-brand tabular">{i + 1}</span>
+        <dl className="grid gap-x-10 gap-y-10 sm:grid-cols-2">{c.points.map(([t, d], i) => (
+          <div key={t} className="border-t border-ink pt-5">
+            <span className="font-display text-[26px] font-bold leading-none text-brand tabular">0{i + 1}</span>
             <dt className="mt-4 font-semibold">{t}</dt><dd className="mt-1.5 text-[13.5px] leading-relaxed text-ink-2">{d}</dd>
           </div>
         ))}</dl>

@@ -6,6 +6,7 @@ import { db, schema } from "@/db";
 import { loadQuestionnaire } from "@/modules/questionnaire/repo";
 import { buttonClass } from "@/components/ui";
 import { StepDescribe } from "@/components/illustrations";
+import { Photo } from "@/components/Photo";
 
 export const dynamic = "force-dynamic";
 
@@ -32,7 +33,7 @@ export default async function ServicePage({ params }: { params: Promise<{ gewerk
         <div className="mx-auto grid max-w-4xl items-center gap-8 px-4 py-12 md:grid-cols-[1fr_auto] md:py-16">
           <div>
           <nav className="text-xs text-ink-3"><Link href="/leistungen" className="hover:text-brand">Leistungen</Link> / {cat?.name}</nav>
-          <h1 className="mt-2 text-2xl font-semibold md:text-3xl">{t.name}: Auftrag kostenlos erstellen</h1>
+          <h1 className="mt-2 text-[30px] font-bold leading-tight md:text-[40px]">{t.name}: Auftrag kostenlos erstellen</h1>
           <p className="mt-3 max-w-2xl text-[15px] text-ink-2">{t.description ?? `Beschreiben Sie Ihren Auftrag für ${t.name} in wenigen Schritten und erhalten Sie Angebote von Betrieben aus Ihrer Region.`}</p>
           <form action="/auftrag-erstellen/start" method="get" className="mt-6 flex max-w-lg flex-col gap-2 sm:flex-row">
             <input type="hidden" name="gewerk" value={t.key} />
@@ -41,7 +42,7 @@ export default async function ServicePage({ params }: { params: Promise<{ gewerk
           </form>
           <p className="mt-2 text-xs text-ink-3">Kostenlos und unverbindlich. Ein Konto brauchen Sie erst zum Abschicken.</p>
           </div>
-          <StepDescribe className="hidden h-36 w-36 md:block" />
+          <Photo name={cat?.key === "planung" ? "planung" : "handwerk"} alt="" className="hidden aspect-[4/3] w-[300px] rounded-lg md:block" fallback={<StepDescribe className="hidden h-36 w-36 md:block" />} />
         </div>
       </section>
       <section className="mx-auto grid max-w-4xl gap-8 px-4 py-12 md:grid-cols-2">
