@@ -39,3 +39,17 @@ Schrift: Inter (variabel, lokal eingebunden über `@fontsource-variable/inter`, 
 - **Mobil**: Navigation als Menü, Tabellen in Karten umgebrochen oder horizontal scrollbar innerhalb ihres Containers,
   Touch-Ziele mindestens 40 px. Getestet ab 412 px (Pixel 7) ohne Seiten-Überlauf.
 - **Diagramme** (recharts): Budget vs. Prognose je Kostengruppe, Cashflow kumuliert; Achsen in €, Tooltips mit Beträgen.
+
+## Marke, Fotos und Illustrationen
+
+- **Marke:** „Fugenlos“ (Wahl von Alex am 02.12.2026), Signalorange `#d4501c` mit Anthrazit `#17171a`.
+  Name, Claim und Farben zentral in `src/lib/brand.ts` (`ACTIVE`), Zeichen in `src/components/BrandMark.tsx`.
+  Die Werte gehen über CSS-Variablen auf `<html>` in alle Seiten, Exporte (Excel, DATEV-Bezeichnung, Bankreport), OpenAPI und MCP.
+- **Typografie:** Überschriften in Archivo (leicht schmal, `wdth 88`), Fließtext in Inter. Kleine Versal-Zeilen als Rubrik.
+- **Flächen:** warmes Papierweiß statt kühlem Grau, kantigere Radien (4–12 px), Linien statt Karten, wo es geht.
+- **Fotos:** `public/bilder/*.webp`, eingebunden über `src/components/Photo.tsx` (fällt ohne Datei auf eine Illustration zurück).
+  Erzeugt mit ChatGPT (Bildgenerierung), dokumentarischer Stil, keine erkennbaren Gesichter, keine Schrift oder Logos.
+  Motive: hero, handwerk, planung, bauherr, bank, abschluss.
+- **Produktansichten:** Auf der Startseite zeigen echte HTML-Ausschnitte (Preisspiegel, Leistungsverzeichnis) mit
+  als „Beispiel“ markierten Werten, was die Software tut, statt Symbolkarten.
+- **Illustrationen:** `src/components/illustrations.tsx` bleibt für leere Zustände und als Ersatz, wenn ein Foto fehlt.

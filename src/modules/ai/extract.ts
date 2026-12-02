@@ -1,4 +1,5 @@
 import type { Answers, Question } from "@/modules/questionnaire/engine";
+import { BRAND } from "@/lib/brand";
 
 /** Reine Funktionen ohne Server-Abhängigkeiten (unit-testbar). */
 export const TIMING_KEYS = ["asap", "1-3m", "3m+", "date", "flexible"];
@@ -10,7 +11,7 @@ export const KIND_KEYS = ["neubau", "sanierung", "kernsanierung", "modernisierun
  * einen JSON-Block, den der Nutzer in den Auftragsassistenten einfügt. Das Ergebnis wird serverseitig geprüft.
  */
 export function ownAiPrompt(trades: { key: string; name: string }[]) {
-  return `Du hilfst mir, einen Handwerker- bzw. Bauauftrag für die Bauplattform vorzubereiten.
+  return `Du hilfst mir, einen Handwerker- bzw. Bauauftrag für die Plattform ${BRAND.name} vorzubereiten.
 Stelle mir nacheinander kurze Fragen (immer nur eine Frage pro Nachricht), bis du Folgendes weißt:
 - welche Leistung(en) ich brauche (nur Schlüssel aus der Liste unten, höchstens 5)
 - Postleitzahl und Ort

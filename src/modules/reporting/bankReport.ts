@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import ExcelJS from "exceljs";
 import { and, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -19,7 +20,7 @@ export async function bankReportData(projectId: string) {
 export async function bankReportXlsx(projectId: string): Promise<Buffer> {
   const d = await bankReportData(projectId);
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Bauplattform";
+  wb.creator = BRAND.name;
   wb.created = new Date();
   const money = '#,##0.00 "€"';
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { BRAND } from "@/lib/brand";
 import { z } from "zod";
 import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
@@ -26,9 +27,9 @@ import type { Actor } from "@/lib/actor";
  */
 
 export const MCP_PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
-export const SERVER_INFO = { name: "bauplattform", title: "Bauplattform", version: "1.0.0" };
+export const SERVER_INFO = { name: "bauplattform", title: BRAND.name, version: "1.0.0" };
 const INSTRUCTIONS = [
-  "Bauplattform ist ein Marktplatz für Bau- und Handwerksaufträge in Deutschland.",
+  `${BRAND.name} ist ein Marktplatz für Bau- und Handwerksaufträge in Deutschland.`,
   "Ablauf für einen neuen Auftrag: 1) search_services mit Stichworten aufrufen, 2) get_questionnaire für die passende Leistung abrufen,",
   "3) nur Antworten übernehmen, die der Nutzer genannt hat (nichts erfinden, keine Maße schätzen), fehlende Pflichtangaben beim Nutzer erfragen,",
   "4) create_job_draft aufrufen und dem Nutzer den zurückgegebenen Link geben. Der Nutzer prüft und schickt den Auftrag selbst ab.",

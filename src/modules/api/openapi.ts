@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 /** OpenAPI-3.1-Beschreibung der lesenden API v1 (ausgeliefert unter /api/v1/openapi.json). */
 const pageParams = [
   { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 200, default: 50 }, description: "Einträge pro Seite" },
@@ -16,7 +17,7 @@ const money = { type: "integer", description: "Betrag in Cent (EUR)" };
 export const openApiSpec = {
   openapi: "3.1.0",
   info: {
-    title: "Bauplattform API", version: "1.0.0",
+    title: `${BRAND.name} API`, version: "1.0.0",
     description: "Lesender Zugriff für eigene Systeme (ERP, AVA, Buchhaltung, Controlling). Authentifizierung mit einem API-Schlüssel der Organisation (Bearer bpk_…), angelegt unter „API & Integrationen“. Beträge in Cent, Mengen als Dezimal-String, Prozentsätze in Basispunkten (100 = 1 %). Zeitpunkte in ISO 8601 (UTC). Höchstens 120 Anfragen pro Minute je Schlüssel.",
   },
   servers: [{ url: "/api/v1" }],

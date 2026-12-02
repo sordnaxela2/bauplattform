@@ -9,6 +9,7 @@ import { audit } from "@/lib/audit";
 import { invalid, notFound } from "@/lib/errors";
 import { sha256 } from "@/lib/hash";
 import { INVOICE_TYPES } from "@/lib/labels";
+import { BRAND } from "@/lib/brand";
 import { buildXRechnungUbl, EInvoiceError, type EInvoiceInput, type EParty } from "./xrechnung";
 import { buildDatevCsv, toWindows1252, type DatevBooking } from "./datev";
 import { buildSepaPain001, isValidIban } from "./sepa";
@@ -181,7 +182,7 @@ export async function exportDatev(actor: Actor, opts: { from: string; to: string
   const now = new Date();
   const csv = buildDatevCsv({
     consultantNo: st.consultantNo, clientNo: st.clientNo, fiscalYearStart, accountLength: st.accountLength, from: opts.from, to: opts.to,
-    label: `Bauplattform ${eingang ? "Eingang" : "Ausgang"} ${opts.from.slice(5, 7)}/${opts.from.slice(0, 4)}`, createdAt: now, exportedBy: "Bauplattform",
+    label: `${BRAND.name} ${eingang ? "Eingang" : "Ausgang"} ${opts.from.slice(5, 7)}/${opts.from.slice(0, 4)}`, createdAt: now, exportedBy: BRAND.name,
     chartOfAccounts: st.chartOfAccounts === "SKR04" ? "04" : "03",
   }, bookings);
   const bytes = toWindows1252(csv);

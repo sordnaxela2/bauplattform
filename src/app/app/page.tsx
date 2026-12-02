@@ -48,7 +48,13 @@ export default async function Dashboard() {
 
   return (
     <div>
-      <PageHeader title={`Guten Tag, ${u.name.split(" ")[0]}`} subtitle={u.org.name} actions={client ? <LinkButton href="/app/neu">Auftrag erstellen</LinkButton> : <LinkButton href="/app/passend">Passende Aufträge</LinkButton>} />
+      <div className="mb-6 flex items-center justify-between gap-6 overflow-hidden rounded-lg border border-border border-l-4 border-l-brand bg-surface px-6 py-6 md:px-8">
+        <div className="min-w-0">
+          <h1 className="text-[24px] font-semibold tracking-tight md:text-[28px]">Guten Tag, {u.name.split(" ")[0]}</h1>
+          <p className="mt-1 text-[14px] text-ink-2">{u.org.name} · {todo.length ? `${todo.length} offene Aufgabe${todo.length === 1 ? "" : "n"}` : "Alles erledigt"}</p>
+          <div className="mt-4 flex flex-wrap gap-2">{client ? <><LinkButton href="/app/neu">Auftrag erstellen</LinkButton><LinkButton href="/app/projekte" variant="secondary">Projekte</LinkButton></> : <><LinkButton href="/app/passend">Passende Aufträge</LinkButton><LinkButton href="/app/rechnungen?sicht=ausgang" variant="secondary">Rechnungen</LinkButton></>}</div>
+        </div>
+      </div>
       {client && (
         <div className="mb-6 grid grid-cols-2 gap-4 rounded-lg border border-border bg-surface p-4 md:grid-cols-4">
           <Stat label="Laufende Ausschreibungen" value={kpi.openTenders} /><Stat label="Eingegangene Angebote" value={kpi.bids} /><Stat label="Aufträge" value={kpi.contracts} /><Stat label="Rechnungen in Prüfung" value={kpi.openInvoices} tone={kpi.openInvoices ? "warn" : undefined} />

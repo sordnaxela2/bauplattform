@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import { headers } from "next/headers";
 import { requireUser } from "@/lib/authz";
 import { listApiTokens } from "@/modules/apitokens/service";
@@ -32,7 +33,7 @@ export default async function AiAssistants() {
           <ol className="list-decimal space-y-1.5 pl-4 text-sm text-ink-2">
             <li><b className="text-ink">Claude.ai / Claude Desktop:</b> Einstellungen → Konnektoren → „Eigenen Konnektor hinzufügen“, URL <code className="font-mono text-xs">{mcpUrl}</code> eintragen. Das verbindet ohne Schlüssel (Entwurf mit Link).</li>
             <li><b className="text-ink">Claude Code:</b> Schlüssel unten erstellen und den angezeigten Befehl <code className="font-mono text-xs">claude mcp add …</code> ausführen.</li>
-            <li>Dann z. B. fragen: „Erstelle bei Bauplattform einen Auftrag: zwei Trennwände im Dachgeschoss, 9 m, 2,5 m hoch, PLZ 50667.“</li>
+            <li>Dann z. B. fragen: „Erstelle bei {BRAND.name} einen Auftrag: zwei Trennwände im Dachgeschoss, 9 m, 2,5 m hoch, PLZ 50667.“</li>
           </ol>
         </Panel>
         <Panel title="ChatGPT">
